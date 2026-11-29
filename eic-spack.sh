@@ -5,4 +5,4 @@ EICSPACK_ORGREPO="eic/eic-spack"
 
 ## EIC spack commit hash or github version, e.g. v0.19.7
 ## note: nightly builds could use a branch e.g. releases/v0.19
-EICSPACK_VERSION="40de184e408c6c76dc291db65524c541bfc93849"
+EICSPACK_VERSION="f67f6978cd276dc94aa73f56044ac87e7a7352a1"
