@@ -62,6 +62,7 @@ libglew-dev       # system GL external; avoids bundling Mesa/LLVM swrast in Spac
 libglx-dev        # system GL external; avoids bundling Mesa/LLVM swrast in Spack
 libopengl-dev     # system GL external; avoids bundling Mesa/LLVM swrast in Spack
 libzstd-dev       # undeclared dependency of llvm-dev
+linux-perf        # aligned with kernel version
 locales           # OS locale generation
 make              # Spack prerequisite
 moreutils         # script helper
