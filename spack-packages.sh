@@ -7,7 +7,7 @@ SPACKPACKAGES_ORGREPO="spack/spack-packages"
 ## Note: nightly builds will use e.g. develop
 ## Note: when changing this, also make new buildcache public
 ## (default is only visible with internal authentication)
-SPACKPACKAGES_VERSION="v2026.10.0"
+SPACKPACKAGES_VERSION="v2026.10.1"
 
 ## Space-separated list of spack-packages cherry-picks
 read -r -d '' SPACKPACKAGES_CHERRYPICKS <<- \
@@ -18,6 +18,13 @@ fa11df3be41f58bac19b73346422e06b103ee5b5
 c322aa993ae106492bdb28333b56c5682a704027
 9007ffd30a17fdb978b63fb55d7bca481031ca47
 39191607781ae06888df8cc178f20cd762a0e806
+cdde9c041f9c64ef893077a7637d3a297736d8dc
+f2cd288e571100d84cc162270b4a8655bfda512c
+3559ba1cb267e9d8f184f668d107b2a4a0e56c06
+7a947be73425bc15f0912725438900b833ffae08
+71e1c15a2c0bbc0782543f7054db00c3683f8837
+e1b25efbd1bd97ca796307e1e2c3aad3241f04f4
+da07d94984c78b85bd16e3d40b6f1dccf2cba228
 ---
 ## Optional hash table with comma-separated file list
 ## For these commits, the cherry-pick will be restricted to the listed files only.
@@ -33,3 +40,10 @@ read -r -d '' SPACKPACKAGES_CHERRYPICKS_FILES <<- \
 ## c322aa993ae106492bdb28333b56c5682a704027: celeritas: depends_on covfie ~cuda, vecgeom ~cuda (context for celeritas 0.7)
 ## 9007ffd30a17fdb978b63fb55d7bca481031ca47: celeritas: new version 0.7
 ## 39191607781ae06888df8cc178f20cd762a0e806: g4adept: add v0.3.5, v0.4.1
+## cdde9c041f9c64ef893077a7637d3a297736d8dc: acts: add v47.0.0 through v48.3.0
+## f2cd288e571100d84cc162270b4a8655bfda512c: podio: Add v1.9
+## 3559ba1cb267e9d8f184f668d107b2a4a0e56c06: osg-ca-certs: add v1.148.igtf.1.148
+## 7a947be73425bc15f0912725438900b833ffae08: yasm: patch for CMake 4.0 support
+## 71e1c15a2c0bbc0782543f7054db00c3683f8837: pcre: only build tests when requested
+## e1b25efbd1bd97ca796307e1e2c3aad3241f04f4: pcre: pcre: patch to support CMake 4
+## da07d94984c78b85bd16e3d40b6f1dccf2cba228: rivet: add 4.1.3, 4.1.5

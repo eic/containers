@@ -33,7 +33,7 @@ packages:
     - cxxstd=17
   acts:
     require:
-    - '@46.8.1'
+    - '@47.7.0'
     - cxxstd=20 +dd4hep +edm4hep +examples +fatras +geant4 +json +onnx +podio +python +svg +root +pr4496 +pr4502 +pr4620
     # ACTS requires same compiler as DD4hep since compiler options are reused
     - spec: '%gcc'
@@ -42,8 +42,8 @@ packages:
       when: '^dd4hep %clang'
   actsvg:
     require:
-    - '@0.4.56'
-    - ~examples  # +examples is fixed in actsvg@0.4.57
+    - '@0.4.57'
+    - +examples
   acts-dd4hep:
     require:
     - '@1.0.1'
@@ -53,7 +53,7 @@ packages:
     - +root +zlib
   algorithms:
     require:
-    - '@2.0.0'
+    - '@2.2.0'
   arrow:
     require:
     - '@22:'
@@ -94,7 +94,7 @@ packages:
     - '@2.4.2:'
   cmake:
     require:
-    - '@3.30:'
+    - '@4.4:'
   cnpy:
     require:
     - '@master'
@@ -134,7 +134,7 @@ packages:
     - '@656aa3192b097a631ddd1e0380e80c26fd6644a7'
   edm4eic:
     require:
-    - '@8.10.0' # EDM4EIC_VERSION
+    - '@8.11.0' # EDM4EIC_VERSION
     - cxxstd=20
   edm4hep:
     require:
@@ -159,7 +159,7 @@ packages:
     - '@3.2.0'
   eicrecon:
     require:
-    - '@1.42.0' # EICRECON_VERSION
+    - '@1.43.0' # EICRECON_VERSION
   eicsimubeameffects:
     require:
     - '@1.1'
@@ -293,7 +293,7 @@ packages:
     - '@1.0.10'
   irt2:
     require:
-    - '@2.2.3'
+    - '@2.3.0'
   iwyu:
     require:
     - '@0.23:0.24'  # pinned to avoid depending on newer llvm than system
@@ -369,7 +369,7 @@ packages:
     - '@0.0.3'
   npsim:
     require:
-    - '@1.8.0'
+    - '@1.9.0'
     - +http
     - any_of: [+geocad, -geocad]
   ollama:
@@ -413,7 +413,7 @@ packages:
     - '@9.0.0'
   osg-ca-certs:
     require:
-    - '@1.141.igtf.1.141'
+    - '@1.148.igtf.1.148:'
   pandorasdk:
     require:
     - '@5:'
@@ -434,7 +434,7 @@ packages:
     - '@1.0.0'
   podio:
     require:
-    - '@1.8'
+    - '@1.9'
     - cxxstd=20
     - +arrow +datasource +parquet +rntuple
     package_attributes:
@@ -483,7 +483,7 @@ packages:
     - '@2025.2.0:'
   py-epic-capybara:
     require:
-    - '@git.30735bc79b3d78afae1744775f863bb194527fe2'
+    - '@git.4b6b41ccb2ff483849cd2a6692b55184ff8a53d6'
   py-flatbuffers:
     require:
     - '@25.9.23:'
@@ -552,6 +552,8 @@ packages:
   py-onnxruntime:
     require:
     - '@1.22.2:'
+    package_attributes:
+      git: 'https://github.com/eic/onnxruntime.git'
   py-openpyxl:
     require:
     - '@3.1.5:'
@@ -652,7 +654,7 @@ packages:
     - any_of: [+opengl +webgui, -opengl -webgui]
   rucio-eic-mcp-server:
     require:
-    - '@=0.2.0'
+    - '@0.2.0:'
   sherpa:
     require:
     - '@3.0.3'
