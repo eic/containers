@@ -14,12 +14,12 @@ spack:
   - when: arch.satisfies("platform=darwin")
     tensorflow: []
   - when: arch.satisfies("platform=linux")
-    linux_packages: [py-keras, py-onnxruntime, py-tf2onnx]
+    platform_packages: [py-keras, py-onnxruntime, py-tf2onnx]
   - when: arch.satisfies("platform=darwin")
-    linux_packages: []
+    platform_packages: []
   specs:
   - $tensorflow
-  - $linux_packages
+  - $platform_packages
   - edm4hep
   - onnx
   - osg-ca-certs

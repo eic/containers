@@ -20,7 +20,7 @@ spack:
   - when: arch.satisfies("platform=darwin")
     geant4: [geant4 -opengl]
   - when: arch.satisfies("platform=linux")
-    linux_packages:
+    platform_packages:
     - dawncut
     - estarlight
     - gdb
@@ -42,9 +42,9 @@ spack:
     - strace
     - valgrind
   - when: arch.satisfies("platform=darwin")
-    linux_packages: []
+    platform_packages: []
   specs:
-  - $linux_packages
+  - $platform_packages
   - acts
   - actsvg
   - afterburner
