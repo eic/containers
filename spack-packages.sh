@@ -27,6 +27,7 @@ e1b25efbd1bd97ca796307e1e2c3aad3241f04f4
 d6f26955c6bae50eb5788f6f0d6a607cde90ab1a
 97a33be7f3b82d35fb6b29797a513d46a666a7f5
 38779bd1610718ce8c47365921496c2e5ae9bc93
+da07d94984c78b85bd16e3d40b6f1dccf2cba228
 ---
 ## Optional hash table with comma-separated file list
 ## For these commits, the cherry-pick will be restricted to the listed files only.
@@ -51,3 +52,4 @@ read -r -d '' SPACKPACKAGES_CHERRYPICKS_FILES <<- \
 ## d6f26955c6bae50eb5788f6f0d6a607cde90ab1a: acts: use release archives with pre-generated code for 47.5+
 ## 97a33be7f3b82d35fb6b29797a513d46a666a7f5: acts: add v48.4.0
 ## 38779bd1610718ce8c47365921496c2e5ae9bc93: acts: add v48.5.0
+## da07d94984c78b85bd16e3d40b6f1dccf2cba228: rivet: add 4.1.3, 4.1.5
