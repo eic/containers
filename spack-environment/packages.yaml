@@ -172,13 +172,13 @@ packages:
     - '@0.3.0'
   eic-smear:
     require:
-    - '@1.2.3'
+    - '@1.2.5'
   eiccontent:
     require:
     - '@3.2.0'
   eicrecon:
     require:
-    - '@1.43.0' # EICRECON_VERSION
+    - '@1.44.0' # EICRECON_VERSION
   eicsimubeameffects:
     require:
     - '@1.1'
@@ -342,6 +342,9 @@ packages:
   k4fwcore:
     require:
     - '@1.5'
+  kfparticle:
+    require:
+    - '@1.1-alice10'
   lager:
     require:
     - '@3.7'
