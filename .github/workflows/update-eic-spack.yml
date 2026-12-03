@@ -25,9 +25,9 @@ jobs:
           # Pull requests opened with the default GITHUB_TOKEN do not trigger
           # other workflows. Set the EIC_SPACK_UPDATE_TOKEN secret (a PAT or
           # GitHub App token) for the PR to get CI runs.
-          token: ${{ secrets.EIC_SPACK_UPDATE_TOKEN || github.token }}
+          token: ${{ secrets.EPIC_PULL_REQUESTS_READ_WRITE || github.token }}
 
       - name: Create or update pull request
         env:
-          GH_TOKEN: ${{ secrets.EIC_SPACK_UPDATE_TOKEN || github.token }}
+          GH_TOKEN: ${{ secrets.EPIC_PULL_REQUESTS_READ_WRITE || github.token }}
         run: scripts/update-eic-spack-hash.sh
