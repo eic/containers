@@ -89,6 +89,8 @@ spack:
   - py-bokeh
   - py-boost-histogram
   - py-boto3
+  # TODO: enable py-catboost once the spack package is available upstream
+  # - py-catboost
   - py-dask
   - py-dask-histogram
   - py-deepdiff
@@ -119,6 +121,7 @@ spack:
   - py-pycairo
   - py-pyyaml
   - py-rucio-clients
+  - py-scikit-learn
   - py-scipy
   - py-seaborn
   - py-snakemake-executor-plugin-slurm
