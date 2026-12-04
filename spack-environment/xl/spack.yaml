@@ -119,6 +119,7 @@ spack:
   - py-pip
   - py-pre-commit
   - py-pycairo
+  - py-pyhepmc
   - py-pyyaml
   - py-rucio-clients
   - py-scikit-learn
