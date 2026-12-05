@@ -26,6 +26,7 @@ e081be55c16fc1bfc6b058903c6e6a08ad8e33e0
 71e1c15a2c0bbc0782543f7054db00c3683f8837
 e1b25efbd1bd97ca796307e1e2c3aad3241f04f4
 da07d94984c78b85bd16e3d40b6f1dccf2cba228
+dddcae1cb27e10d63582831225e62dd8cac3e0fb
 ---
 ## Optional hash table with comma-separated file list
 ## For these commits, the cherry-pick will be restricted to the listed files only.
@@ -49,3 +50,4 @@ read -r -d '' SPACKPACKAGES_CHERRYPICKS_FILES <<- \
 ## 71e1c15a2c0bbc0782543f7054db00c3683f8837: pcre: only build tests when requested
 ## e1b25efbd1bd97ca796307e1e2c3aad3241f04f4: pcre: pcre: patch to support CMake 4
 ## da07d94984c78b85bd16e3d40b6f1dccf2cba228: rivet: add 4.1.3, 4.1.5
+## dddcae1cb27e10d63582831225e62dd8cac3e0fb: py-uproot: add 5.7.8
