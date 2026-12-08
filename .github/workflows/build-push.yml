@@ -486,13 +486,14 @@ jobs:
           --gun.momentumMin "1*GeV" --gun.momentumMax "20*GeV" \
           --gun.distribution "uniform" \
           -N 100 \
-          --outputFile sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.root \
+          --outputConfig.useRNTuple true \
+          --outputFile sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.rnt.root \
           -v WARNING
     - id: upload_new_artifact
       uses: actions/upload-artifact@v7
       with:
-        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.root
-        path: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.root
+        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
+        path: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.rnt.root
         if-no-files-found: error
     - name: Download previous artifact
       id: download_previous_artifact
@@ -500,7 +501,7 @@ jobs:
       with:
         branch: ${{ github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
         path: ref/
-        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.root
+        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
         workflow: ".github/workflows/build-push.yml"
         workflow_conclusion: "success"
         if_no_artifact_found: warn
@@ -510,8 +511,8 @@ jobs:
         mkdir capybara-reports
         shopt -s nullglob
         # mark reports without a reference so that no delta is reported for them
-        compgen -G "ref/sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.root*" > /dev/null || touch capybara-reports/no_reference
-        capybara bara ref/sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.root* sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.root \
+        compgen -G "ref/sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.rnt.root*" > /dev/null || touch capybara-reports/no_reference
+        capybara bara ref/sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.rnt.root* sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.rnt.root \
           2>&1 | tee capybara-reports/capybara.log
         mv capybara-reports sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}
         touch .sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}
@@ -587,13 +588,14 @@ jobs:
           --numberOfThreads $(getconf _NPROCESSORS_ONLN) \
           --compactFile ${DETECTOR_PATH}/${{ matrix.detector_config }}.xml \
           -N 100 --inputFiles ${url} --random.seed 1 --random.enableEventSeed \
-          --outputFile sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.root \
+          --outputConfig.useRNTuple true \
+          --outputFile sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.rnt.root \
           -v WARNING
     - id: upload_new_artifact
       uses: actions/upload-artifact@v7
       with:
-        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.root
-        path: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.root
+        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
+        path: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.rnt.root
         if-no-files-found: error
     - name: Download previous artifact
       id: download_previous_artifact
@@ -601,7 +603,7 @@ jobs:
       with:
         branch: ${{ github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
         path: ref/
-        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.root
+        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
         workflow: ".github/workflows/build-push.yml"
         workflow_conclusion: "success"
         if_no_artifact_found: warn
@@ -611,8 +613,8 @@ jobs:
         mkdir capybara-reports
         shopt -s nullglob
         # mark reports without a reference so that no delta is reported for them
-        compgen -G "ref/sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.root*" > /dev/null || touch capybara-reports/no_reference
-        capybara bara ref/sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.root* sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.root \
+        compgen -G "ref/sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.rnt.root*" > /dev/null || touch capybara-reports/no_reference
+        capybara bara ref/sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.rnt.root* sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.rnt.root \
           2>&1 | tee capybara-reports/capybara.log
         mv capybara-reports sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}
         touch .sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}
@@ -664,20 +666,21 @@ jobs:
     steps:
     - uses: actions/download-artifact@v8
       with:
-        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.root
+        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
     - name: Run EICrecon
       shell: bash --login -eo pipefail {0}
       run: |
         source /opt/detector/epic-main/bin/thisepic.sh
         export DETECTOR_CONFIG=${{ matrix.detector_config }}
         eicrecon \
-          -Ppodio:output_file=rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.root \
-          sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.root
+          -Ppodio:output_backend=rntuple \
+          -Ppodio:output_file=rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.rnt.root \
+          sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.rnt.root
     - id: upload_new_artifact
       uses: actions/upload-artifact@v7
       with:
-        name: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.root
-        path: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.root
+        name: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.rnt.root
+        path: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.rnt.root
         if-no-files-found: error
     - name: Download previous artifact
       id: download_previous_artifact
@@ -685,7 +688,7 @@ jobs:
       with:
         branch: ${{ github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
         path: ref/
-        name: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.root
+        name: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.rnt.root
         workflow: ".github/workflows/build-push.yml"
         workflow_conclusion: "success"
         if_no_artifact_found: warn
@@ -694,11 +697,11 @@ jobs:
       run: |
         mkdir capybara-reports
         mkdir new
-        ln -sf ../rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.root new/
+        ln -sf ../rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.rnt.root new/
         shopt -s nullglob
         # mark reports without a reference so that no delta is reported for them
-        compgen -G "ref/rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.root*" > /dev/null || touch capybara-reports/no_reference
-        capybara bara ref/rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.root* new/rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.root \
+        compgen -G "ref/rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.rnt.root*" > /dev/null || touch capybara-reports/no_reference
+        capybara bara ref/rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.rnt.root* new/rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.rnt.root \
           2>&1 | tee capybara-reports/capybara.log
         mv capybara-reports rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}
         touch .rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}
@@ -766,20 +769,21 @@ jobs:
     steps:
     - uses: actions/download-artifact@v8
       with:
-        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.root
+        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
     - name: Run EICrecon
       shell: bash --login -eo pipefail {0}
       run: |
         source /opt/detector/epic-main/bin/thisepic.sh
         export DETECTOR_CONFIG=${{ matrix.detector_config }}
         eicrecon \
-          -Ppodio:output_file=rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.root \
-          sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.root
+          -Ppodio:output_backend=rntuple \
+          -Ppodio:output_file=rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.rnt.root \
+          sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.rnt.root
     - id: upload_new_artifact
       uses: actions/upload-artifact@v7
       with:
-        name: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.root
-        path: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.root
+        name: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.rnt.root
+        path: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.rnt.root
         if-no-files-found: error
     - name: Download previous artifact
       id: download_previous_artifact
@@ -787,7 +791,7 @@ jobs:
       with:
         branch: ${{ github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
         path: ref/
-        name: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.root
+        name: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.rnt.root
         workflow: ".github/workflows/build-push.yml"
         workflow_conclusion: "success"
         if_no_artifact_found: warn
@@ -796,11 +800,11 @@ jobs:
       run: |
         mkdir capybara-reports
         mkdir new
-        ln -sf ../rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.root new/
+        ln -sf ../rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.rnt.root new/
         shopt -s nullglob
         # mark reports without a reference so that no delta is reported for them
-        compgen -G "ref/rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.root*" > /dev/null || touch capybara-reports/no_reference
-        capybara bara ref/rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.root* new/rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.root \
+        compgen -G "ref/rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.rnt.root*" > /dev/null || touch capybara-reports/no_reference
+        capybara bara ref/rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.rnt.root* new/rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.rnt.root \
           2>&1 | tee capybara-reports/capybara.log
         mv capybara-reports rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}
         touch .rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}
@@ -842,7 +846,7 @@ jobs:
     with:
       label: npsim DIS, ${{ matrix.beam }}, minQ2=${{ matrix.minq2 }}, ${{ matrix.detector_config }}
       stem: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}
-      extension: edm4hep.root
+      extension: edm4hep.rnt.root
 
   eicrecon-dis-cross-arch:
     needs: eicrecon-dis
@@ -857,7 +861,7 @@ jobs:
     with:
       label: eicrecon DIS, ${{ matrix.beam }}, minQ2=${{ matrix.minq2 }}, ${{ matrix.detector_config }}
       stem: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}
-      extension: edm4eic.root
+      extension: edm4eic.rnt.root
 
   npsim-gun-cross-arch:
     needs: npsim-gun
@@ -871,7 +875,7 @@ jobs:
     with:
       label: npsim gun, ${{ matrix.particle }}, ${{ matrix.detector_config }}
       stem: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}
-      extension: edm4hep.root
+      extension: edm4hep.rnt.root
 
   eicrecon-gun-cross-arch:
     needs: eicrecon-gun
@@ -885,7 +889,7 @@ jobs:
     with:
       label: eicrecon gun, ${{ matrix.particle }}, ${{ matrix.detector_config }}
       stem: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}
-      extension: edm4eic.root
+      extension: edm4eic.rnt.root
 
   merge-capybara:
     name: Merge capybara reports
