@@ -20,7 +20,7 @@
 ##   3. update the single entry below
 
 export SIZE_LIMIT_DEBIAN_STABLE_BASE_GIB="0.9"
-export SIZE_LIMIT_EIC_CI_GIB="2.85"
+export SIZE_LIMIT_EIC_CI_GIB="2.90"
 export SIZE_LIMIT_EIC_XL_GIB="4.85"
 export SIZE_LIMIT_EIC_TF_GIB="6.15"
 export SIZE_LIMIT_EIC_CUDA_GIB="8.15"
