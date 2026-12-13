@@ -931,8 +931,8 @@ jobs:
         name: capybara-report
         workflow: ".github/workflows/build-push.yml"
         workflow_conclusion: "completed"
-        ## skip runs without the artifact (e.g. failed before merge-capybara)
-        ## instead of taking the newest completed run and finding nothing
+        ## newest completed run that has the artifact (runs that failed before
+        ## merge-capybara have none)
         search_artifacts: true
         if_no_artifact_found: ignore
     - name: Download capybara artifact (this PR)
@@ -963,8 +963,8 @@ jobs:
         name: capybara-report
         workflow: ".github/workflows/build-push.yml"
         workflow_conclusion: "completed"
-        ## skip runs without the artifact (e.g. failed before merge-capybara)
-        ## instead of taking the newest completed run and finding nothing
+        ## newest completed run that has the artifact (runs that failed before
+        ## merge-capybara have none)
         search_artifacts: true
         if_no_artifact_found: ignore
     - name: Download capybara artifact (on master)
