@@ -224,6 +224,10 @@ The GitLab CI configuration (`.gitlab-ci.yml`) runs similar build jobs but in th
 - Build caches are public; ensure no sensitive data leaks
 - Validate external inputs in scripts
 - Use specific commit SHAs for external dependencies when security-critical
+- Pin third-party GitHub Actions (anything outside `actions/*`) by full commit SHA
+  with the version as a trailing comment (`uses: owner/action@<sha> # v1.2.3`);
+  Dependabot updates both. Grant `GITHUB_TOKEN` only the permissions a job uses
+- Pin GitLab CI images to a version (`alpine:3.25`, not `alpine` or `:latest`)
 
 ## Testing and Validation
 

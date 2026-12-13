@@ -26,9 +26,8 @@ jobs:
     name: Mirror and Trigger EICweb
     runs-on: ubuntu-slim
     permissions:
-      actions: write
       contents: read
-      statuses: write
+      statuses: write # pending eicweb/eic_container status
     steps:
     - name: Checkout
       uses: actions/checkout@v7
@@ -50,7 +49,7 @@ jobs:
     - name: Trigger EICweb
       id: trigger_eicweb
       if: ${{ github.event_name != 'delete' }}
-      uses: eic/trigger-gitlab-ci@v3
+      uses: eic/trigger-gitlab-ci@3291d86d5a9aaeb63eeeefa3a31765a2f6ab780f # v3.3
       with:
         url: https://eicweb.phy.anl.gov
         project_id: 290

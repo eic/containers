@@ -1,7 +1,7 @@
-image: alpine
+image: alpine:3.25
 
 variables:
-  ## External images
+  ## External images (pinned versions; bump by hand, Dependabot does not read this file)
   DOCKER_IMAGE: docker.io/docker:28.3.3
   SINGULARITY_IMAGE: quay.io/singularity/singularity:v3.11.5
 
@@ -186,7 +186,7 @@ version:
       dotenv: build.env
 
 .status:
-  image: curlimages/curl:latest
+  image: curlimages/curl:8.24.0
   rules:
     - if: $GITHUB_SHA !~ /^$/ # when GITHUB_SHA non-empty
   before_script: []
@@ -255,14 +255,8 @@ status:pending:
   before_script:
     - !reference [.docker, before_script]
     - apk add bc git jq
-    - if [ "$SKIP_BINFMT" != "true" ]; then
-        mount binfmt_misc -t binfmt_misc /proc/sys/fs/binfmt_misc ;
-        for arch in aarch64 ; do
-          if ! grep -q enabled /proc/sys/fs/binfmt_misc/qemu-$arch ; then
-            docker run --rm --privileged multiarch/qemu-user-static --reset --persistent yes ;
-          fi ;
-        done ;
-      fi
+    ## No binfmt/QEMU registration: every GitLab build is linux/amd64.  It ran the
+    ## unpinned multiarch/qemu-user-static image --privileged on the runner host (#622).
     - docker context create context
     # The builder state lives in the container buildx_buildkit_${BUILDER_NAME}0 and
     # volume buildx_buildkit_${BUILDER_NAME}0_state on the runner host, so all jobs
@@ -881,7 +875,7 @@ prune:docker-new:
     - docker-new
 
 clean_internal_tag:
-  image: alpine/curl
+  image: curlimages/curl:8.24.0
   stage: finalize
   rules:
     - when: manual
@@ -1049,7 +1043,7 @@ waterfall:upload:
   stage: waterfall
   dependencies: []
   extends: .status
-  image: alpine:latest
+  image: alpine:3.25
   variables:
     STATE: "success"
     STATUS_TARGET_URL: "https://eic.github.io/perfetto-launcher/?trace=traces/trace-${CI_PIPELINE_ID}.json"
