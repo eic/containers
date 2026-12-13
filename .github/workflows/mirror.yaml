@@ -38,7 +38,7 @@ jobs:
     - name: Push to EICweb
       ## On a delete event the push/PR syncs (`git push --prune`) have usually already
       ## removed the branch, and `git push -d` then fails with "remote ref does not
-      ## exist" (#543); do not fail the run for that.
+      ## exist"; do not fail the run for that.
       continue-on-error: ${{ github.event_name == 'delete' }}
       ## Pinned to a commit rather than @master: this step is handed
       ## GITLAB_TOKEN and GITLAB_USERNAME, so a moving branch ref would let
