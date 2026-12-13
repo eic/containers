@@ -17,7 +17,8 @@ Options:
                         owned-entry count exceeds N (default: 500)
     --max-entries N     Warn when a catalog's owned-entry count exceeds N
                         (default: 200000)
-    --depth N           Maximum directory depth to walk below PREFIX (default: 8)
+    --depth N           Report directories up to this depth below PREFIX
+                        (default: 8); entries at any depth are counted
     --help              Show this help and exit
 
 Output columns:
@@ -52,95 +53,37 @@ def walk_tree(prefix, max_depth):
     """Return (results, catalog_roots) for the directory tree under prefix.
 
     results is a list of (abs_path, rel_path, depth, has_catalog, owned, total)
-    where owned = entries owned by the catalog at abs_path (None if not a catalog)
-    and total = all entries in the subtree (recursive).
+    for directories up to max_depth, where
+      total = all entries in the subtree (recursive), and
+      owned = entries in the subtree that belong to this directory's catalog if it
+              were a catalog root: everything below it except the contents of
+              nested catalog roots (whose directory entry itself is counted).
+    The whole tree is walked, so counts include entries deeper than max_depth;
+    max_depth only limits which directories are reported.
     """
     prefix = os.path.realpath(prefix)
-
-    # First pass: collect totals with os.walk (don't follow symlinks so we
-    # don't escape the sandbox).
-    dir_total = {}      # abs_path -> total entries in subtree
-
-    for root, dirs, files in os.walk(prefix, followlinks=False, onerror=lambda e: None):
-        rel = os.path.relpath(root, prefix)
-        depth = 0 if rel == "." else rel.count(os.sep) + 1
-
-        if depth > max_depth:
-            dirs.clear()
-            continue
-
-        # Exclude catalog marker files from totals so TOTAL aligns with OWNED.
-        entries = dirs + [f for f in files if f != ".cvmfscatalog"]
-
-        # Accumulate totals: add our direct entries to all ancestors
-        path = root
-        while True:
-            dir_total[path] = dir_total.get(path, 0) + len(entries)
-            parent = os.path.dirname(path)
-            if parent == path or not parent.startswith(prefix):
-                break
-            path = parent
-
-    # Second pass: for each directory, compute "owned" count.
-    # owned = total - sum(total of direct children that are catalog roots)
-    # We need the set of catalog roots first.
+    total = {}          # abs_path -> entries in subtree
+    owned = {}          # abs_path -> entries owned when treated as a catalog root
     catalog_roots = set()
-    for root, dirs, files in os.walk(prefix, followlinks=False, onerror=lambda e: None):
-        rel = os.path.relpath(root, prefix)
-        depth = 0 if rel == "." else rel.count(os.sep) + 1
-        if depth > max_depth:
-            dirs.clear()
-            continue
-        if ".cvmfscatalog" in files:
-            catalog_roots.add(root)
-
-    # For each catalog root, owned = total_in_subtree - sum(total of nested catalogs)
-    # total_in_subtree[d] = all entries below d at any depth
-    # For a catalog root R, subtract all nested catalog subtree totals
-    # (but only direct nested — because indirect ones are already subtracted at
-    # the intermediate level).
-    #
-    # Simpler algorithm: for each directory d, owned(d) = entries directly in d's
-    # catalog = walk subtree of d, stop descending at any nested catalog boundary.
-
-    def owned_count(start):
-        """Count entries in start's subtree that belong to start's catalog."""
-        count = 0
-        stack = [start]
-        while stack:
-            d = stack.pop()
-            try:
-                with os.scandir(d) as entries:
-                    for entry in entries:
-                        if entry.name == ".cvmfscatalog":
-                            continue
-                        count += 1
-                        if entry.is_dir(follow_symlinks=False):
-                            child_path = entry.path
-                            # Stop at nested catalog boundaries (other than start itself)
-                            if child_path != start and child_path in catalog_roots:
-                                pass  # don't descend — owned by nested catalog
-                            else:
-                                rel_depth = child_path[len(prefix):].count(os.sep)
-                                if rel_depth <= max_depth:
-                                    stack.append(child_path)
-            except OSError:
-                continue
-        return count
-
-    # Collect results for output
     results = []
-    for root, dirs, files in os.walk(prefix, followlinks=False, onerror=lambda e: None):
+
+    # Bottom-up, so that children are done before their parent.  Symlinks are not
+    # followed, so the walk does not escape the sandbox.
+    for root, dirs, files in os.walk(prefix, topdown=False, followlinks=False,
+                                     onerror=lambda e: None):
+        has_catalog = ".cvmfscatalog" in files
+        if has_catalog:
+            catalog_roots.add(root)
+        # Exclude catalog marker files so that TOTAL aligns with OWNED.
+        n_direct = len(dirs) + sum(1 for f in files if f != ".cvmfscatalog")
+        children = [os.path.join(root, d) for d in dirs]
+        total[root] = n_direct + sum(total.get(c, 0) for c in children)
+        owned[root] = n_direct + sum(owned.get(c, 0) for c in children
+                                     if c not in catalog_roots)
         rel = os.path.relpath(root, prefix)
         depth = 0 if rel == "." else rel.count(os.sep) + 1
-        if depth > max_depth:
-            dirs.clear()
-            continue
-
-        has_catalog = ".cvmfscatalog" in files
-        total = dir_total.get(root, 0)
-        owned = owned_count(root) if has_catalog else None
-        results.append((root, rel, depth, has_catalog, owned, total))
+        if depth <= max_depth:
+            results.append((root, rel, depth, has_catalog, owned[root], total[root]))
 
     return results, catalog_roots
 
@@ -155,33 +98,6 @@ def main():
 
     print(f"Analyzing {prefix}", file=sys.stderr)
     results, catalog_roots = walk_tree(prefix, args.depth)
-
-    # Determine which non-catalog directories are "large" (i.e., owned count >
-    # --min-entries when treating the directory as if it had its own catalog).
-    # We compute owned for non-catalog dirs too, lazily.
-    def owned_count_nc(start):
-        """Owned count treating start as a catalog boundary (for suggestion check)."""
-        count = 0
-        stack = [start]
-        while stack:
-            d = stack.pop()
-            try:
-                with os.scandir(d) as entries:
-                    for entry in entries:
-                        if entry.name == ".cvmfscatalog":
-                            continue
-                        count += 1
-                        if entry.is_dir(follow_symlinks=False):
-                            child_path = entry.path
-                            if child_path in catalog_roots:
-                                pass
-                            else:
-                                rel_depth = child_path[len(prefix):].count(os.sep)
-                                if rel_depth <= args.depth:
-                                    stack.append(child_path)
-            except OSError:
-                continue
-        return count
 
     print(f"{'STATUS':<20}  {'OWNED':>8}  {'TOTAL':>8}  PATH")
     print("-" * 80)
@@ -200,10 +116,9 @@ def main():
                 status = "CATALOG"
             print(f"{status:<20}  {owned:>8}  {total:>8}  {display_path}")
         else:
-            # Only report non-catalog dirs that are interesting (could benefit from catalog)
-            # Heuristic: check if the directory's contribution to its parent catalog
-            # is large — approximate via total minus delegated children.
-            nc_owned = owned_count_nc(root)
+            # Only report non-catalog dirs that could benefit from a catalog: those
+            # that would own many entries if they were a catalog root.
+            nc_owned = owned
             if nc_owned > args.min_entries:
                 status = f"SUGGEST({nc_owned})"
                 suggested.append((display_path, nc_owned))

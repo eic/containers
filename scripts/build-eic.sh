@@ -301,11 +301,12 @@ for build_type in "${BUILD_TYPES[@]}"; do
   build_cmd+=(--secret "id=mirrors,src=${MIRRORS_YAML}")
   build_cmd+=(--secret "type=env,id=JOBS,env=JOBS")
   if [ "${CI_MODE}" != "local" ]; then
-    if [ -n "${CI_REGISTRY_USER}" ] && [ -n "${CI_REGISTRY_PASSWORD}" ]; then
+    ## ${VAR:+x}: xtrace is on here and would print the expanded secret.
+    if [ -n "${CI_REGISTRY_USER}" ] && [ -n "${CI_REGISTRY_PASSWORD:+x}" ]; then
       build_cmd+=(--secret "type=env,id=CI_REGISTRY_USER,env=CI_REGISTRY_USER")
       build_cmd+=(--secret "type=env,id=CI_REGISTRY_PASSWORD,env=CI_REGISTRY_PASSWORD")
     fi
-    if [ -n "${GITHUB_REGISTRY_USER}" ] && [ -n "${GITHUB_REGISTRY_TOKEN}" ]; then
+    if [ -n "${GITHUB_REGISTRY_USER}" ] && [ -n "${GITHUB_REGISTRY_TOKEN:+x}" ]; then
       build_cmd+=(--secret "type=env,id=GITHUB_REGISTRY_USER,env=GITHUB_REGISTRY_USER")
       build_cmd+=(--secret "type=env,id=GITHUB_REGISTRY_TOKEN,env=GITHUB_REGISTRY_TOKEN")
     fi
