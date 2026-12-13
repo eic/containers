@@ -337,6 +337,10 @@ spack env activate --sh --dir ${SPACK_ENV} > /etc/profile.d/z10_spack_environmen
 # detector, unless specified externally by the user. As we install multiple detectors,
 # spack can not always pick the right one correctly.
 sed -i -e '/^export DETECTOR/d' /etc/profile.d/z10_spack_environment.sh
+if grep -E '(^|[ ;])DETECTOR[A-Z_]*=' /etc/profile.d/z10_spack_environment.sh ; then
+  echo "DETECTOR variables left in z10_spack_environment.sh (format changed?)" >&2
+  exit 1
+fi
 EOF
 
 ## Fixup /opt/detector/epic-git.fcf90937193c983c0af2acf1251e01f2e2c3a259_main
@@ -351,7 +355,7 @@ EOF
 
 ## Fill eic_info
 RUN <<EOF
-set -e
+set -e -o pipefail
 spack --color=never debug report | sed "s/^/ - /" | sed "s/\* \*\*//" | sed "s/\*\*//" | tee -a /etc/eic_info /etc/jug_info
 spack --color=never find --no-groups --long --variants | sed "s/^/ - /" | tee -a /etc/eic_info /etc/jug_info
 spack --color=never graph --dot > /opt/spack-environment/env.dot
@@ -377,7 +381,11 @@ COPY singularity.d /.singularity.d
 COPY copilot/mcp-config.json /etc/copilot/mcp-config.json
 
 ## set ROOT TFile forward compatibility
-RUN sed --in-place --follow-symlinks 's/# \(TFile.v630forwardCompatibility:\) no/\1 yes/' /opt/local/etc/root/system.rootrc
+RUN <<EOF
+set -e
+sed --in-place --follow-symlinks 's/# \(TFile.v630forwardCompatibility:\) no/\1 yes/' /opt/local/etc/root/system.rootrc
+grep -q '^TFile.v630forwardCompatibility: yes' /opt/local/etc/root/system.rootrc
+EOF
 
 ## Setup ld.so.conf with what could go in LD_LIBRARY_PATH (but lower priority)
 ## Ref: https://man7.org/linux/man-pages/man8/ld.so.8.html
@@ -408,6 +416,7 @@ ARG BENCHMARK_DET_SHA=""
 ARG BENCHMARK_PHY_SHA=""
 ARG BENCHMARK_GEN_SHA=""
 RUN <<EOF
+set -e
 git clone https://github.com/eic/detector_benchmarks.git /opt/benchmarks/detector_benchmarks
 git -C /opt/benchmarks/detector_benchmarks checkout ${BENCHMARK_DET_SHA:-master}
 git clone https://github.com/eic/physics_benchmarks.git /opt/benchmarks/physics_benchmarks
