@@ -117,9 +117,9 @@ The `packages.yaml` uses a **dual pattern** for preferences:
 packages:
   all:
     prefer:
-    - +ipo
+    - build_type=Release
     require:
-    - any_of: [+ipo, '@:']
+    - any_of: [build_type=Release, '@:']
   cxx:
     prefer:
     - gcc

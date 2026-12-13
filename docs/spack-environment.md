@@ -4,27 +4,28 @@ The EIC containers use [Spack](https://spack.io/) for package management. This d
 
 ## Spack Repository Stack
 
-The container uses multiple Spack repositories with the following priority (highest first):
+The container uses three package repositories, added in `containers/debian/Dockerfile`.
+Spack core (`spack.sh`) no longer ships packages itself. Priority, highest first:
 
 ```mermaid
 flowchart TB
     subgraph "Repository Priority"
         direction TB
         E[eic/eic-spack<br/>EIC-specific packages]
-        K[key4hep/key4hep-spack<br/>High-energy physics packages]
-        SP[spack/spack-packages<br/>Extended community packages]
-        S[spack/spack<br/>Core Spack packages]
+        K[key4hep/key4hep-spack<br/>Key4hep packages]
+        SP[spack/spack-packages<br/>Community packages]
     end
 
-    E --> K --> SP --> S
+    E --> K --> SP
 
     subgraph "Locations in Container"
-        E -.- EL["/opt/spack-packages/repos/eic-spack"]
+        E -.- EL["/opt/spack-packages/repos/eic-spack/spack_repo/eic"]
         K -.- KL["/opt/spack-packages/repos/key4hep-spack"]
         SP -.- SPL["/opt/spack-packages/repos/spack_repo/builtin"]
-        S -.- SL["/opt/spack/var/spack/repos/builtin"]
     end
 ```
+
+The versions are set in `eic-spack.sh`, `key4hep-spack.sh` and `spack-packages.sh`.
 
 ## Environment Configurations
 
@@ -32,104 +33,95 @@ flowchart TB
 
 ```
 spack-environment/
-├── packages.yaml      # Global package preferences
-├── concretizer.yaml   # Concretization settings
-├── view.yaml          # Spack view configuration
-├── ci/                # CI environment
-│   ├── spack.yaml     # CI package specs
-│   └── epic/
-│       └── spack.yaml # CI epic-specific specs
-└── xl/                # Full (XL) environment
-    ├── spack.yaml     # XL package specs
+├── packages.yaml                       # Package versions and variants (all environments)
+├── packages_root_with_opengl.yaml      # root +opengl +webgui (xl, cuda)
+├── packages_root_without_opengl.yaml   # root ~opengl ~webgui (ci, cvmfs, dbg, ...)
+├── packages_cvmfs_geant4data.yaml      # Geant4 data as externals (cvmfs)
+├── concretizer.yaml                    # Concretizer settings
+├── config.yaml                         # Spack config settings
+├── view.yaml                           # Views: /opt/local and /opt/detector
+└── <env>/                              # One directory per environment
+    ├── spack.yaml                      # Default specs
     └── epic/
-        └── spack.yaml # XL epic-specific specs
+        └── spack.yaml                  # Overlay: algorithms, edm4eic, eicrecon, epic
 ```
+
+Each `spack.yaml` lists the shared files it uses under `include:`.
+
+### Environments
+
+| Environment | Image | Contents |
+|---|---|---|
+| `ci` | `eic_ci` | Headless CI set (no OpenGL, no GUI) |
+| `ci_without_acts` | `eic_ci_without_acts` | `ci` without ACTS (the lists have drifted further, see #616) |
+| `xl` | `eic_xl` | Full development set: GUI (OpenGL, X11), development tools, ML, Jupyter, more generators |
+| `cuda` | `eic_cuda` (CUDA runtime base), `eic_dev_cuda` (CUDA devel base) | About 60% of `xl` plus dpmjet, g4adept, optix-dev and simphony, `+cuda` where supported |
+| `tf` | `eic_tf` | TensorFlow (`py-tensorflow +cuda`) set, on the CUDA runtime base |
+| `cvmfs` | `eic_cvmfs` | Set for CVMFS, with Geant4 data externals |
+| `dbg` | `eic_dbg` | Selected packages with `build_type=Debug`, plus gdb and valgrind |
+| `prod` | `eic_prod` | Minimal production set |
+| `jl` | `eic_jl` | Small simulation set plus `julia` |
+
+For example, `xl` lists `claude-code`, `emacs`, `gdb`, `github-copilot`, `lcov`,
+`py-jupyter`, `py-torch` and `valgrind`; `cuda` lists the same except the two AI
+assistants; `ci` lists none of them. The specs lists in `<env>/spack.yaml` are the
+reference.
 
 ### packages.yaml Structure
 
-The `packages.yaml` file defines version preferences and build variants:
+`packages.yaml` sets versions and variants with `require:`. Defaults for all packages go
+under `all:`, as a weak `prefer:` plus a `require:` with `any_of: [<variant>, '@:']`
+(set the variant where it exists, do nothing otherwise):
 
 ```yaml
 packages:
   all:
+    prefer:
+    - build_system=cmake
+    - build_type=Release
     require:
-    - '%gcc'                         # Use GCC compiler
-    - any_of: [+ipo, '@:']           # Enable IPO if supported
     - any_of: [build_system=cmake, '@:']
     - any_of: [build_type=Release, '@:']
-
-  # Package-specific requirements
-  root:
+  cxx:
     require:
-    - '@6.36.04'
-    - cxxstd=20 +fftw +fortran +gdml +http +python +root7 +tmva
-    - any_of: [+opengl +webgui, -opengl -webgui]
+    - gcc
 ```
+
+Package entries pin a version and variants. Lines ending in a marker comment
+(`# EDM4EIC_VERSION`, `# EICRECON_VERSION`) are rewritten by the Dockerfile for custom
+builds (see below). For the current values, read the file itself.
 
 ### Environment Variants
 
-#### CI Environment (`spack-environment/ci/`)
-
-Minimal environment for continuous integration testing:
-
-```yaml
-specs:
-- acts
-- dd4hep -ddeve           # Without event display
-- geant4 -opengl          # Without OpenGL
-- root -opengl -webgui    # Without GUI components
-- ...
-```
-
-**Characteristics:**
-- Headless operation (no GUI dependencies)
-- Faster build times
-- Smaller image size
-- Essential reconstruction tools only
-
-#### XL Environment (`spack-environment/xl/`)
-
-Full development environment with all features:
-
-```yaml
-specs:
-- acts
-- dd4hep +ddeve           # With event display
-- geant4 +opengl          # With OpenGL support
-- root +opengl +webgui    # Full GUI support
-- claude-code             # AI coding assistant
-- github-copilot          # AI coding assistant
-- emacs                   # Editor
-- jupyter                 # Notebooks
-- py-tensorflow           # Machine learning
-- py-torch                # Machine learning
-- ...
-```
-
-**Additional packages in XL:**
-- Development tools (emacs, gdb, valgrind, lcov)
-- GUI support (Qt, OpenGL, X11)
-- Machine learning (TensorFlow, PyTorch, ONNX)
-- Jupyter notebook ecosystem
-- Additional Monte Carlo generators
+Variants that differ between environments go in the environment's `spack.yaml`, or in
+an included file such as `packages_root_with_opengl.yaml`. For example, `ci/spack.yaml`
+lists `geant4 -opengl` and includes `packages_root_without_opengl.yaml`; `xl/spack.yaml`
+lists `geant4 +opengl` and includes `packages_root_with_opengl.yaml`.
 
 ### EPIC Subenvironment
 
-Both CI and XL have an `epic/` subdirectory with the EPIC detector packages:
+Each environment has an `epic/` overlay, concretized on top of the default environment's
+lock file:
 
 ```yaml
 spack:
-  include_concrete:
-  - /opt/spack-environment/xl  # or ci
+  include:
+  - ../spack.lock            # default environment, already concretized
+  - ../../concretizer.yaml
+  - ../../config.yaml
+  - ../../packages.yaml
+  - ../../view.yaml
   specs:
   - algorithms
   - edm4eic
   - eicrecon
-  - epic@main              # Current development
-  - epic@25.08.0           # Tagged versions
-  - epic@25.09.0
-  - epic@25.10.0
+  - epic@main # EPIC_VERSION
+  - epic@26.12.0             # xl and cuda also install the latest tagged releases
 ```
+
+The `# EPIC_VERSION` marker is required: the Dockerfile rewrites that line for custom
+builds. `xl` and `cuda` set `concretizer.duplicates.max_dupes.epic: 10` to allow the
+several `epic` versions.
 
 ## Version Control
 
@@ -137,35 +129,24 @@ spack:
 
 | File | Contents |
 |------|----------|
-| `spack.sh` | Spack core version |
-| `spack-packages.sh` | Spack-packages version |
+| `spack.sh` | Spack core version and cherry-picks |
+| `spack-packages.sh` | Spack-packages version and cherry-picks |
 | `key4hep-spack.sh` | Key4HEP-spack version |
 | `eic-spack.sh` | EIC-spack version |
 
 ### Cherry-picks
 
-Spack versions can include cherry-picks from newer commits. The commit hashes listed
-below are illustrative only — the actual cherry-picks applied may differ from what
-is shown here. Refer to `spack.sh` and `spack-packages.sh` for the current lists.
+`spack.sh` and `spack-packages.sh` can apply commits from newer upstream versions on top
+of the pinned version. Each lists a version and a heredoc of commit hashes; in
+`spack-packages.sh` each hash has a `## <hash>: <description>` comment:
 
 ```bash
-# From spack.sh (illustrative — see spack.sh for actual commits)
-SPACK_VERSION="v1.1.1"
-SPACK_CHERRYPICKS=$(cat <<- EOF
-09f75ee426a2e05e0543570821582480ff823ba5
-a462612b64e97fa7dfe461c32c58553fd6ec63c5
-# ... (additional commits may be present)
-EOF
-)
-
-# From spack-packages.sh (illustrative — see spack-packages.sh for actual commits)
-SPACKPACKAGES_VERSION="v2025.11.0"
-SPACKPACKAGES_CHERRYPICKS=$(cat <<- EOF
-a115a811bdfce4db5298a9ba9b7903ccfb0de101
-22dadd619053ff0872903549db616200bda082f0
-# ... (additional commits may be present)
-EOF
-)
+SPACKPACKAGES_VERSION="<tag or commit>"
+read -r -d '' SPACKPACKAGES_CHERRYPICKS <<- \
+--- || true
+## 1234567: Add xrootd@5.6.9 version
+1234567abcdef1234567abcdef1234567abcdef
+---
 ```
 
 ## Package Selection Flow
@@ -195,25 +176,32 @@ From `concretizer.yaml`:
 
 ```yaml
 concretizer:
-  targets:
-    host_compatible: false
+  concretization_cache:
+    enable: true
+    url: ~/.spack/cache/concretization
+  reuse:
+    roots: true
+    from:
+    - type: local
   unify: true
-  reuse: false
+  duplicates:
+    max_dupes:
+      llvm: 1
 ```
 
-- **`host_compatible: false`**: Build for target architecture, not host
-- **`unify: true`**: Single version of each package in environment
-- **`reuse: false`**: Don't reuse packages from buildcache during concretization
-
-Environment-specific duplicate allowances are configured in each environment `spack.yaml`:
+- **`reuse`**: reuse only already installed specs from the local install tree, not
+  from build caches. Build caches are still used at install time for specs that match.
+- **`unify: true`**: one version of each package, so the environment fits in one view.
+  The `epic/` overlays override this with `unify: when_possible`.
+- **`max_dupes`**: `llvm: 1` here; each environment's `spack.yaml` adds its own, for example:
 
 ```yaml
 spack:
   concretizer:
     duplicates:
       max_dupes:
-        epic: 10
-        py-urllib3: 2
+        epic: 10   # xl/epic and cuda/epic: several epic versions
+        llvm: 2    # jl: julia needs its own llvm
 ```
 
 ## Key Packages
@@ -278,15 +266,18 @@ spack:
 
 ### Creating Custom Package Versions
 
-Using custom commit SHA:
+Custom builds (workflow dispatch, or `scripts/build-eic.sh` locally) take a branch, tag
+or commit for edm4eic, eicrecon and epic. The build resolves it to a full commit SHA, and
+`containers/eic/Dockerfile` rewrites the lines with the matching marker comment:
 
 ```bash
-# Via workflow dispatch inputs
-EDM4EIC_VERSION=abc123def...
-
-# In Dockerfile, this becomes:
-edm4eic@git.abc123def=main
+# Input: EDM4EIC_VERSION=v8.11.0 (branch, tag or SHA), resolved to EDM4EIC_SHA=<40-hex>
+# packages.yaml line ending in "# EDM4EIC_VERSION":
+#   - '@8.11.0' # EDM4EIC_VERSION     becomes      - '@git.<sha>=main' # EDM4EIC_VERSION
+# <env>/epic/spack.yaml line ending in "# EPIC_VERSION":
+#   - epic@main # EPIC_VERSION        becomes      - epic@git.<sha>=main # EPIC_VERSION
 ```
+
 
 ## Inspecting the Environment
 
