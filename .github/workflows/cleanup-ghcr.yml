@@ -1,0 +1,146 @@
+name: Clean up ghcr.io tags
+
+## Removes image and buildcache tags on ghcr.io that no job or user needs any more
+## (#89, #564):
+## - pipeline-<run>[-...]          older than 14 days (written by every GitHub Actions run)
+## - unstable-pr-<N>[-...]         once pull request N is no longer open (GitHub Actions)
+## - unstable-mr-<N>[-nightly]     once pull request N is no longer open (eicweb, GITHUB_PR)
+## - unstable-mr-<proj>-<iid>[...] all (former eicweb merge requests)
+## - buildcache:<key>-<slug>-<arch> not rewritten for 30 days, except the master slug
+## Named tags (master, nightly, X.Y.Z-stable, ...) are never matched.
+##
+## Deletes only when started by hand with dry-run unchecked, or on schedule when the
+## repository variable GHCR_CLEANUP is set to `delete`; otherwise it logs what it would
+## delete. The token needs the classic PAT scopes write:packages and delete:packages.
+## Deleted versions can be restored for 30 days through the GitHub REST API; their ids
+## are in the log.
+
+on:
+  schedule:
+    ## Weekly, so that the action's manifest cache (evicted after 7 days unused) stays warm.
+    - cron: '23 4 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Only log what would be deleted'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: cleanup-ghcr
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    name: Collect open pull requests
+    runs-on: ubuntu-latest
+    outputs:
+      dry-run: ${{ steps.mode.outputs.dry-run }}
+      keep-regex: ${{ steps.open-prs.outputs.keep-regex }}
+    steps:
+      - name: Select mode
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_DRY_RUN: ${{ inputs.dry-run }}
+          GHCR_CLEANUP: ${{ vars.GHCR_CLEANUP }}
+        run: |
+          if [ "${EVENT}" = "workflow_dispatch" ] && [ "${INPUT_DRY_RUN}" = "false" ]; then
+            dry_run=false
+          elif [ "${EVENT}" = "schedule" ] && [ "${GHCR_CLEANUP}" = "delete" ]; then
+            dry_run=false
+          else
+            dry_run=true
+          fi
+          echo "dry-run=${dry_run}" | tee -a "${GITHUB_OUTPUT}"
+      - name: List open pull requests
+        id: open-prs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          prs=()
+          page=1
+          while :; do
+            batch=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100&page=${page}" --jq '.[].number')
+            [ -z "${batch}" ] && break
+            mapfile -t -O "${#prs[@]}" prs <<< "${batch}"
+            page=$((page + 1))
+          done
+          echo "Open pull requests: ${prs[*]:-none}"
+          if [ "${#prs[@]}" -gt 0 ]; then
+            list=$(IFS='|'; echo "${prs[*]}")
+            keep="^unstable-(pr|mr)-(${list})(-(default|nightly))?\$"
+          else
+            ## Matches no tag.
+            keep='^$'
+          fi
+          echo "keep-regex=${keep}" | tee -a "${GITHUB_OUTPUT}"
+
+  images:
+    name: Clean ${{ matrix.package }}
+    needs: setup
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        package:
+          - debian_stable_base
+          - cuda_devel
+          - cuda_runtime
+          - eic_ci
+          - eic_ci_without_acts
+          - eic_xl
+          - eic_cuda
+          - eic_dev_cuda
+          - eic_tf
+          - eic_jl
+          - eic_dbg
+          - eic_prod
+          - eic_cvmfs
+    steps:
+      - name: Delete pipeline tags older than 14 days
+        uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
+        with:
+          token: ${{ secrets.GHCR_REGISTRY_TOKEN }}
+          owner: eic
+          package: ${{ matrix.package }}
+          use-regex: true
+          delete-tags: '^pipeline-[0-9]+(-.*)?$'
+          exclude-tags: ${{ needs.setup.outputs.keep-regex }}
+          older-than: 14 days
+          dry-run: ${{ needs.setup.outputs.dry-run }}
+      - name: Delete tags of pull requests that are no longer open
+        uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
+        with:
+          token: ${{ secrets.GHCR_REGISTRY_TOKEN }}
+          owner: eic
+          package: ${{ matrix.package }}
+          use-regex: true
+          delete-tags: '^unstable-(pr|mr)-[0-9]+(-[0-9]+)?(-(default|nightly))?$'
+          exclude-tags: ${{ needs.setup.outputs.keep-regex }}
+          older-than: 1 day
+          dry-run: ${{ needs.setup.outputs.dry-run }}
+
+  buildcache:
+    name: Clean buildcache
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete buildcache tags not rewritten for 30 days
+        uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
+        with:
+          token: ${{ secrets.GHCR_REGISTRY_TOKEN }}
+          owner: eic
+          package: buildcache
+          use-regex: true
+          ## Tags are <image>[<env>-<build type>]-<branch slug>-<arch> (scripts/build-*.sh).
+          delete-tags: '^.+-(amd64|amd64_v3|arm64)$'
+          exclude-tags: '-master-(amd64|amd64_v3|arm64)$'
+          older-than: 30 days
+          dry-run: ${{ needs.setup.outputs.dry-run }}

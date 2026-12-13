@@ -106,6 +106,8 @@ jobs:
         run: |
           IMAGE="${{ env.GH_REGISTRY }}/${{ env.GH_REGISTRY_USER }}/${{ matrix.BUILD_IMAGE }}${{ matrix.ENV }}"
           mkdir -p /tmp/digests
+          # No metadata files for intermediate targets, which push no image.
+          shopt -s nullglob
           for metadata_file in /tmp/build-metadata-*.json; do
             build_type="${metadata_file#/tmp/build-metadata-}"
             build_type="${build_type%.json}"

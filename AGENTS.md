@@ -310,11 +310,17 @@ Update in `containers/debian/Dockerfile` with version-specific logic.
 
 ## Buildcache Management
 
-- Buildcache tags follow pattern: `{BUILD_IMAGE}-{GITHUB_REF_POINT_SLUG}-{arch}`
-- On GitLab CI, the `clean_unstable_mr` and `clean_pipeline` jobs remove
-  merge-request and pipeline tags at the end of a pipeline
-- On GitHub Actions there is **no** buildcache cleanup workflow; ghcr.io
-  buildcache tags accumulate. See issue #89 and PR #90
+- Layer-cache tags follow the pattern
+  `buildcache:{BUILD_IMAGE}[{ENV}-{BUILD_TYPE}]-{branch slug}-{arch}` (`scripts/build-*.sh`)
+- On GitLab CI, the `clean_registry_tags` job (`scripts/clean-eicweb-tags.sh`) deletes
+  eicweb `unstable-mr-<N>` tags of closed pull requests and `pipeline-<id>` tags of
+  pipelines finished more than a day ago; dry run unless the CI/CD variable
+  `EICWEB_TAG_CLEANUP` is `delete`
+- On ghcr.io, the weekly `cleanup-ghcr.yml` workflow deletes `pipeline-*` tags older
+  than 14 days, `unstable-pr-*`/`unstable-mr-*` tags of pull requests that are not open,
+  and branch layer-cache tags not rewritten for 30 days (`-master-` kept); dry run
+  unless the repository variable `GHCR_CLEANUP` is `delete` or it is dispatched with
+  dry-run unchecked
 - Buildcaches stored in GitLab registry at `eicweb.phy.anl.gov` (project ID 290)
 - On GitLab CI, each pipeline uses its own BuildKit builder instance
   (`BUILDER_NAME`, default `builder-${CI_PIPELINE_ID}`), so builder state and

@@ -105,7 +105,7 @@ workflow:
 ##  - v4.0.0      --> 4.0-stable, 4.0.0
 ##  - acadia
 ##  - MR          --> 4.0-unstable (on all registries)
-##                --> unstable-mr-XXX (on eicweb only, untag at end of pipeline)
+##                --> unstable-mr-XXX (removed by clean_registry_tags once the PR is closed)
 ##  - all other   --> do nothing
 ##
 ## caching strategy for dispatch to multiple nodes and to avoid
@@ -894,101 +894,26 @@ clean_internal_tag:
       done
   allow_failure: true
 
-.clean_unstable_mr:
-  extends: .docker
+## Delete eicweb registry tags of closed GitHub pull requests (unstable-mr-<N>) and of
+## pipelines that finished more than a day ago (pipeline-<id>), through the registry API
+## (scripts/clean-eicweb-tags.sh).  Dry run unless the CI/CD variable EICWEB_TAG_CLEANUP
+## is set to "delete".  Replaces clean_unstable_mr and clean_pipeline, which ran
+## `docker rmi` on runner-local images and so never removed a registry tag (#579).
+clean_registry_tags:
+  image: alpine:latest
   stage: finalize
-  when: always
-  script:
-    - apk add curl jq
-    - for registry in
-        eicweb
-        eicweb.phy.anl.gov:4567/containers/eic_container
-      ; do
-        docker images
-          --filter=reference=${registry}/*:unstable-mr*
-          --format "{{.ID}} {{.Repository}} {{.Tag}}" ;
-      done
-      | sed -n -E 's/unstable-mr-([0-9]+)-([0-9]+)(-nightly|-default){0,1}$/& \1 \2/p'
-      | while read id repository tag project_id merge_request_iid ; do
-        state=$(curl --silent -L
-                "${CI_API_V4_URL}/projects/${project_id}/merge_requests?scope=all&state=opened&per_page=100"
-                "${CI_API_V4_URL}/projects/${project_id}/merge_requests?scope=all&state=merged&per_page=100"
-                "${CI_API_V4_URL}/projects/${project_id}/merge_requests?scope=all&state=closed&per_page=100"
-                | jq -r ".[]|select(.iid == ${merge_request_iid})|.state") ;
-        echo "Image $repository:$tag is ${state:-undetermined} (project ${project_id}, iid ${merge_request_iid})." ;
-        if [ "$state" == "merged" ] ; then docker rmi $repository:$tag ; fi ;
-        if [ "$state" == "closed" ] ; then docker rmi $repository:$tag ; fi ;
-      done
-  allow_failure: true
-
-clean_unstable_mr:gpu:
-  extends: .clean_unstable_mr
-  tags:
-    - gpu
+  rules:
+    - when: always
+  before_script: []
+  after_script: []
   variables:
-    NVIDIA_DISABLE_REQUIRE: "true"
-    SKIP_BINFMT: "true"
-
-clean_unstable_mr:docker-new:
-  extends: .clean_unstable_mr
-  tags:
-    - docker-new
-
-.clean_pipeline:
-  extends: .docker
-  stage: finalize
-  needs:
-    - version
-    - clean_internal_tag
-  when: always
+    GITHUB_PR_REPOSITORY: eic/containers
   script:
-    - apk add curl jq
-    - for registry in
-        eicweb
-        eicweb.phy.anl.gov:4567/containers/eic_container
-      ; do
-        docker images
-          --filter=reference=${registry}/*:pipeline-*
-          --format "{{.ID}} {{.Repository}} {{.Tag}} {{.CreatedSince}}" ;
-      done
-    - # prevent grep exit code 1 when no match
-      mygrep() { grep "$@" || test $? = 1; } ;
-      for registry in
-        eicweb
-        eicweb.phy.anl.gov:4567/containers/eic_container
-      ; do
-        docker images
-          --filter=reference=${registry}/*:pipeline-*
-          --format "{{.ID}} {{.Repository}} {{.Tag}} {{.CreatedSince}}" ;
-      done
-      | mygrep -v ${CI_PIPELINE_ID}
-      | mygrep -v "hours ago"
-      | sed -n -E 's/pipeline-([0-9]+)(-.*){0,1}\s+.*$/\1 &/p'
-      | while read id repository pipeline_id tag N durations ago ; do
-        echo "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/pipelines/${pipeline_id}" ;
-        curl --silent -L "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/pipelines/${pipeline_id}" | jq . ;
-        status=$(curl --silent -L
-                "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/pipelines/${pipeline_id}"
-                | jq -r ".status") ;
-        echo "Image $repository:$tag is ${status:-undetermined} (pipeline ${pipeline_id})." ;
-        if [ "$status" == "success" ] ; then docker rmi $repository:$tag ; fi ;
-        if [ "$status" == "failed" ] ; then docker rmi $repository:$tag ; fi ;
-        if [ "$status" == "canceled" ] ; then docker rmi $repository:$tag ; fi ;
-      done
+    - apk add --no-cache bash coreutils curl jq
+    - |
+      if [ "${EICWEB_TAG_CLEANUP}" = "delete" ]; then export DRY_RUN=0; else export DRY_RUN=1; fi
+      bash scripts/clean-eicweb-tags.sh
   allow_failure: true
-
-clean_pipeline:gpu:
-  extends: .clean_pipeline
-  tags:
-    - gpu
-  variables:
-    NVIDIA_DISABLE_REQUIRE: "true"
-    SKIP_BINFMT: "true"
-
-clean_pipeline:docker-new:
-  extends: .clean_pipeline
-  tags:
-    - docker-new
 
 spack-cache-cleanup:
   extends: .build
