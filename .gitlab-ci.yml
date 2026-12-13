@@ -255,8 +255,6 @@ status:pending:
   before_script:
     - !reference [.docker, before_script]
     - apk add bc git jq
-    ## No binfmt/QEMU registration: every GitLab build is linux/amd64.  It ran the
-    ## unpinned multiarch/qemu-user-static image --privileged on the runner host (#622).
     - docker context create context
     # The builder state lives in the container buildx_buildkit_${BUILDER_NAME}0 and
     # volume buildx_buildkit_${BUILDER_NAME}0_state on the runner host, so all jobs
