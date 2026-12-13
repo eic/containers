@@ -110,15 +110,13 @@ Multiple caching layers are used to optimize build times:
 flowchart TB
     subgraph "Build Cache Types"
         RC[Registry Cache<br/>Docker layer cache in ghcr.io]
-        GC[GitHub Actions Cache<br/>ccache, apt, spack source]
+        GC[GitHub Actions Cache<br/>ccache]
         BC[Spack Buildcache<br/>Pre-built binaries on ghcr.io]
     end
 
     subgraph "Cache Locations"
         RC --> R1[ghcr.io/eic/buildcache:*]
-        GC --> G1[ccache]
-        GC --> G2["/var/cache/apt"]
-        GC --> G3["/var/cache/spack"]
+        GC --> G1["/ccache (eic images)"]
         BC --> B1[ghcr.io/eic/spack-v2025.07.0]
     end
 ```
