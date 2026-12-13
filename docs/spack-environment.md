@@ -5,7 +5,7 @@ The EIC containers use [Spack](https://spack.io/) for package management. This d
 ## Spack Repository Stack
 
 The container uses three package repositories, added in `containers/debian/Dockerfile`.
-Spack core (`spack.sh`) no longer ships packages itself. Priority, highest first:
+Spack core (`spack.sh`) ships no packages itself. Priority, highest first:
 
 ```mermaid
 flowchart TB
@@ -53,7 +53,7 @@ Each `spack.yaml` lists the shared files it uses under `include:`.
 | Environment | Image | Contents |
 |---|---|---|
 | `ci` | `eic_ci` | Headless CI set (no OpenGL, no GUI) |
-| `ci_without_acts` | `eic_ci_without_acts` | `ci` without ACTS (the lists have drifted further, see #616) |
+| `ci_without_acts` | `eic_ci_without_acts` | `ci` without ACTS (the lists also differ in a few other packages) |
 | `xl` | `eic_xl` | Full development set: GUI (OpenGL, X11), development tools, ML, Jupyter, more generators |
 | `cuda` | `eic_cuda` (CUDA runtime base), `eic_dev_cuda` (CUDA devel base) | About 60% of `xl` plus dpmjet, g4adept, optix-dev and simphony, `+cuda` where supported |
 | `tf` | `eic_tf` | TensorFlow (`py-tensorflow +cuda`) set, on the CUDA runtime base |
