@@ -202,7 +202,7 @@ jobs:
           images: |
             name=${{ env.DH_REGISTRY }}/${{ env.DH_REGISTRY_USER }}/${{ steps.digests.outputs.image }},enable=${{ env.DH_PUSH != 0 }}
             name=${{ env.GH_REGISTRY }}/${{ env.GH_REGISTRY_USER }}/${{ steps.digests.outputs.image }},enable=${{ env.GH_PUSH != 0 }}
-          # No implicit `latest` (A5): metadata-action adds it for type=match tags.
+          # No implicit `latest`: metadata-action adds it for type=match tags.
           flavor: |
             latest=false
           tags: |
@@ -427,7 +427,7 @@ jobs:
           images: |
             name=${{ env.DH_REGISTRY }}/${{ env.DH_REGISTRY_USER }}/${{ steps.digests.outputs.image }},enable=${{ env.DH_PUSH != 0 }}
             name=${{ env.GH_REGISTRY }}/${{ env.GH_REGISTRY_USER }}/${{ steps.digests.outputs.image }},enable=${{ env.GH_PUSH != 0 }}
-          # No implicit `latest` (A5): metadata-action adds it for type=match tags.
+          # No implicit `latest`: metadata-action adds it for type=match tags.
           flavor: |
             latest=false
           tags: |

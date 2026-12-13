@@ -1,7 +1,6 @@
 name: Clean up ghcr.io tags
 
-## Removes image and buildcache tags on ghcr.io that no job or user needs any more
-## (#89, #564):
+## Removes image and buildcache tags on ghcr.io that no job or user needs any more:
 ## - pipeline-<run>[-...]          older than 14 days (written by every GitHub Actions run)
 ## - unstable-pr-<N>[-...]         once pull request N is no longer open (GitHub Actions)
 ## - unstable-mr-<N>[-nightly]     once pull request N is no longer open (eicweb, GITHUB_PR)

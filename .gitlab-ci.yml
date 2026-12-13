@@ -897,8 +897,7 @@ clean_internal_tag:
 ## Delete eicweb registry tags of closed GitHub pull requests (unstable-mr-<N>) and of
 ## pipelines that finished more than a day ago (pipeline-<id>), through the registry API
 ## (scripts/clean-eicweb-tags.sh).  Dry run unless the CI/CD variable EICWEB_TAG_CLEANUP
-## is set to "delete".  Replaces clean_unstable_mr and clean_pipeline, which ran
-## `docker rmi` on runner-local images and so never removed a registry tag (#579).
+## is set to "delete".
 clean_registry_tags:
   image: alpine:latest
   stage: finalize
