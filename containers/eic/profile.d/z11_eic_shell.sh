@@ -1,7 +1,7 @@
 #!/bin/bash
 
 ## Prepend the eic-shell prefix to PATH and LD_LIBRARY_PATH, but only once.
-if [ -n "${EIC_SHELL_PREFIX}" ]; then
+if [ -n "${EIC_SHELL_PREFIX:-}" ]; then
   case ":${LD_LIBRARY_PATH}:" in
     *":${EIC_SHELL_PREFIX}/lib:"*) ;;
     *) export LD_LIBRARY_PATH="${EIC_SHELL_PREFIX}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" ;;

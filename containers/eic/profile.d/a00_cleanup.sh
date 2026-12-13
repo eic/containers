@@ -1,21 +1,17 @@
 #!/bin/bash
 
 ## Force environment to be clean
-export LD_LIBRARY_PATH="/lib/x86_64-linux-gnu:/usr/local/lib64:/usr/local/lib"
+case "$(uname -m)" in
+  aarch64) _eic_multiarch=aarch64-linux-gnu ;;
+  *)       _eic_multiarch=x86_64-linux-gnu ;;
+esac
+export LD_LIBRARY_PATH="/lib/${_eic_multiarch}:/usr/local/lib64:/usr/local/lib"
+unset _eic_multiarch
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-[ ! -z "$CC" ] && unset CC
-[ ! -z "$CXX" ] && unset CXX
-[ ! -z "$JUPYTER_CONFIG_DIR" ] && unset JUPYTER_CONFIG_DIR
-[ ! -z "$JUPYTER_PATH" ] && unset JUPYTER_PATH
-[ ! -z "$CLING_STANDARD_PCH" ] && unset CLING_STANDARD_PCH
-[ ! -z "$USER_PATH" ] && unset USER_PATH
-[ ! -z "$SHLIB_PATH" ] && unset SHLIB_PATH
-[ ! -z "$LIBPATH" ] && unset LIBPATH
-[ ! -z "$CMAKE_PREFIX_PATH" ] && unset CMAKE_PREFIX_PATH
-[ ! -z "$SOFTWARE_HOME" ] && unset SOFTWARE_HOME
-[ ! -z "$ROOTSYS" ] && unset ROOTSYS
 
+## One unconditional unset: unlike `[ -n "$X" ] && unset X` it ends with status 0
+## (callers may use `set -e`) and does not read unset variables (`set -u`).
+unset CC CXX JUPYTER_CONFIG_DIR JUPYTER_PATH CLING_STANDARD_PCH USER_PATH \
+  SHLIB_PATH LIBPATH CMAKE_PREFIX_PATH SOFTWARE_HOME ROOTSYS
 # When starting in a (ana|mini)conda virtualenv, CMake prefers that python
-[ ! -z "$CONDA_EXE" ] && unset CONDA_EXE
-[ ! -z "$CONDA_PREFIX" ] && unset CONDA_PREFIX
-[ ! -z "$CONDA_PYTHON_EXE" ] && unset CONDA_PYTHON_EXE
+unset CONDA_EXE CONDA_PREFIX CONDA_PYTHON_EXE
