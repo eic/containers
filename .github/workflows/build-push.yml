@@ -914,7 +914,8 @@ jobs:
     needs:
     - list-open-prs
     - merge-capybara
-    if: always() && !cancelled()
+    ## an empty matrix ({"include":[]} when no PR is open) is an error
+    if: ${{ !cancelled() && fromJSON(needs.list-open-prs.outputs.json).include[0] != null }}
     strategy:
       matrix: ${{ fromJSON(needs.list-open-prs.outputs.json) }}
       fail-fast: false
@@ -930,10 +931,13 @@ jobs:
         name: capybara-report
         workflow: ".github/workflows/build-push.yml"
         workflow_conclusion: "completed"
+        ## skip runs without the artifact (e.g. failed before merge-capybara)
+        ## instead of taking the newest completed run and finding nothing
+        search_artifacts: true
         if_no_artifact_found: ignore
     - name: Download capybara artifact (this PR)
       uses: actions/download-artifact@v8
-      if: github.event.pull_request.number == matrix.pr
+      if: github.event.pull_request.number == matrix.pr && needs.merge-capybara.result == 'success'
       with:
         name: capybara-report
         path: publishing_docs/pr/${{ matrix.pr }}/capybara/
@@ -947,7 +951,7 @@ jobs:
     runs-on: ubuntu-latest
     needs:
     - merge-capybara
-    if: always() && !cancelled()
+    if: ${{ !cancelled() }}
     steps:
     - name: Download capybara artifact (in PR)
       id: download_capybara
@@ -959,15 +963,18 @@ jobs:
         name: capybara-report
         workflow: ".github/workflows/build-push.yml"
         workflow_conclusion: "completed"
+        ## skip runs without the artifact (e.g. failed before merge-capybara)
+        ## instead of taking the newest completed run and finding nothing
+        search_artifacts: true
         if_no_artifact_found: ignore
     - name: Download capybara artifact (on master)
       uses: actions/download-artifact@v8
-      if: github.ref_name == 'master'
+      if: github.ref_name == 'master' && needs.merge-capybara.result == 'success'
       with:
         name: capybara-report
         path: publishing_docs/capybara/
     - name: Populate capybara summary (on master)
-      if: github.ref_name == 'master' || steps.download_capybara.outputs.found_artifact == 'true'
+      if: (github.ref_name == 'master' && needs.merge-capybara.result == 'success') || steps.download_capybara.outputs.found_artifact == 'true'
       run: |
         echo "### Capybara summary for master" >> publishing_docs/capybara/index.md
         while IFS= read -r dir; do
@@ -983,7 +990,7 @@ jobs:
         done < <(find publishing_docs/capybara/ -mindepth 1 -maxdepth 1 -type d | sort) \
           >> publishing_docs/capybara/index.md
     - name: Create capybara step summary (on master)
-      if: github.ref_name == 'master'
+      if: github.ref_name == 'master' && needs.merge-capybara.result == 'success'
       run: |
         cat publishing_docs/capybara/index.md >> $GITHUB_STEP_SUMMARY
     - name: Ensure publishing_docs is non-empty
@@ -1013,6 +1020,7 @@ jobs:
     - name: Download artifacts for pages
       uses: actions/download-artifact@v8
       with:
+        pattern: github-pages-staging-*
         path: artifacts/
     - name: Assemble site
       run: |
@@ -1024,6 +1032,18 @@ jobs:
     - name: Make PR summary page
       run: |
         mkdir -p publishing_docs/pr
+        ## pr/<N>/index.md: list that PR's capybara reports (linked from pr/index.md)
+        for prdir in publishing_docs/pr/*/; do
+          [ -d "${prdir}" ] || continue
+          pr=$(basename "${prdir}")
+          {
+            echo "### Capybara reports for [PR ${pr}](https://github.com/${{ github.repository }}/pull/${pr})"
+            find "${prdir}capybara" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | while IFS= read -r dir; do
+              name=$(basename "${dir}")
+              echo "- [${name}](https://eic.github.io/containers/pr/${pr}/capybara/${name}/index.html)"
+            done
+          } > "${prdir}index.md"
+        done
         echo "### PRs" >> publishing_docs/pr/index.md
         find publishing_docs/pr -mindepth 1 -maxdepth 1 -type d \
           -printf "- [%f](%f/index.md)\n" | sort >> publishing_docs/pr/index.md
