@@ -509,7 +509,7 @@ packages:
     - '@2025.2.0:'
   py-epic-capybara:
     require:
-    - '@git.5ceefc0a27eb601728acd49c4ac950c1c612e3c9'
+    - '@git.6c15667447700d1e5c6c6fd4b981caf3205059d8'
   py-flatbuffers:
     require:
     - '@25.9.23:'
