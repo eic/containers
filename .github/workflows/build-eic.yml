@@ -15,6 +15,14 @@ on:
         description: 'Number of parallel build jobs'
         required: true
         type: number
+      versions:
+        description: >-
+          JSON object of source versions passed to scripts/build-eic.sh, e.g.
+          {"EICRECON_VERSION": "<sha>", "NIGHTLY_EPIC_VERSION": "<sha>"};
+          see `scripts/build-eic.sh --help`. Missing keys are left unset.
+        required: false
+        type: string
+        default: '{}'
 
 env:
   DH_REGISTRY: docker.io
@@ -101,6 +109,15 @@ jobs:
           GITHUB_REGISTRY_TOKEN: ${{ secrets.GHCR_REGISTRY_TOKEN }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           METADATA_FILE: /tmp/build-metadata.json
+          EDM4EIC_VERSION: ${{ fromJSON(inputs.versions).EDM4EIC_VERSION }}
+          EICRECON_VERSION: ${{ fromJSON(inputs.versions).EICRECON_VERSION }}
+          EPIC_VERSION: ${{ fromJSON(inputs.versions).EPIC_VERSION }}
+          NIGHTLY_EDM4EIC_VERSION: ${{ fromJSON(inputs.versions).NIGHTLY_EDM4EIC_VERSION }}
+          NIGHTLY_EICRECON_VERSION: ${{ fromJSON(inputs.versions).NIGHTLY_EICRECON_VERSION }}
+          NIGHTLY_EPIC_VERSION: ${{ fromJSON(inputs.versions).NIGHTLY_EPIC_VERSION }}
+          BENCHMARK_DET_VERSION: ${{ fromJSON(inputs.versions).BENCHMARK_DET_VERSION }}
+          BENCHMARK_PHY_VERSION: ${{ fromJSON(inputs.versions).BENCHMARK_PHY_VERSION }}
+          BENCHMARK_GEN_VERSION: ${{ fromJSON(inputs.versions).BENCHMARK_GEN_VERSION }}
         run: bash scripts/build-eic.sh
       - name: Export digests to files
         run: |
