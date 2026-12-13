@@ -36,7 +36,8 @@ Options:
                       (default: \$JOBS or \$(getconf _NPROCESSORS_ONLN))
   --base-tag TAG      Tag of the locally built base image to use (default: local); if the image
                       is not found in the local Docker daemon, ghcr.io/eic/ is used with tag
-                      'latest' as fallback (ignored in CI)
+                      'master' as fallback (ignored in CI; the published tags are
+                      currently linux/amd64 only)
   --tag TAG           Local tag for the output image (default: local; ignored in CI)
   -h, --help          Show this help and exit
 
@@ -270,9 +271,13 @@ for build_type in "${BUILD_TYPES[@]}"; do
       build_cmd+=(--build-arg "DOCKER_REGISTRY=")
       build_cmd+=(--build-arg "INTERNAL_TAG=${LOCAL_BASE_TAG}")
     else
-      echo "Local base images not found (${BUILDER_IMAGE}:${LOCAL_BASE_TAG} and/or ${RUNTIME_IMAGE}:${LOCAL_BASE_TAG}); pulling from ghcr.io/eic/:latest"
+      ## There is no 'latest' tag; 'master' is the base image built from the default branch.
+      echo "Local base images not found (${BUILDER_IMAGE}:${LOCAL_BASE_TAG} and/or ${RUNTIME_IMAGE}:${LOCAL_BASE_TAG}); pulling from ghcr.io/eic/:master"
+      if [ "${PLATFORM}" != "linux/amd64" ]; then
+        echo "Warning: ghcr.io/eic/*:master is published for linux/amd64 only; build the base image locally first for ${PLATFORM} (bash scripts/build-base.sh --platform ${PLATFORM})" >&2
+      fi
       build_cmd+=(--build-arg "DOCKER_REGISTRY=ghcr.io/eic/")
-      build_cmd+=(--build-arg "INTERNAL_TAG=latest")
+      build_cmd+=(--build-arg "INTERNAL_TAG=master")
     fi
   fi
   ## EIC_CONTAINER_VERSION format is intentionally different per CI system
