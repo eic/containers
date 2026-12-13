@@ -1,4 +1,1 @@
-## `deprecated: true` (added for the cppgsl -> ms-gsl rename) is no longer set: neither
-## package is in any concretized environment, and no concretized version is deprecated
-## (checked against the pinned spack-packages, eic-spack and key4hep-spack, #619).
 config: {}
