@@ -463,7 +463,7 @@ packages:
     - '@1.0.0'
   podio:
     require:
-    - '@1.9'
+    - '@1.10'
     - cxxstd=23
     - +arrow +datasource +parquet +rntuple
     package_attributes:
