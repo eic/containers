@@ -27,6 +27,7 @@ e081be55c16fc1bfc6b058903c6e6a08ad8e33e0
 e1b25efbd1bd97ca796307e1e2c3aad3241f04f4
 da07d94984c78b85bd16e3d40b6f1dccf2cba228
 41f83fc382a5d1d462b3a41d1a5897ef38fa414e
+8ac48a243e7bcfb5c419829f74e7147692ce7125
 ---
 ## Optional hash table with comma-separated file list
 ## For these commits, the cherry-pick will be restricted to the listed files only.
@@ -51,3 +52,4 @@ read -r -d '' SPACKPACKAGES_CHERRYPICKS_FILES <<- \
 ## e1b25efbd1bd97ca796307e1e2c3aad3241f04f4: pcre: pcre: patch to support CMake 4
 ## da07d94984c78b85bd16e3d40b6f1dccf2cba228: rivet: add 4.1.3, 4.1.5
 ## 41f83fc382a5d1d462b3a41d1a5897ef38fa414e: podio: Add version 1.10 with new variant and updated dependencies
+## 8ac48a243e7bcfb5c419829f74e7147692ce7125: dd4hep: add v1.39
