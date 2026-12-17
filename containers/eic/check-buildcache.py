@@ -11,8 +11,17 @@ import sys
 
 import spack.environment as ev
 import spack.mirrors.mirror
-from spack.binary_distribution import _oci_default_tag, _oci_get_blob_info
 from spack.oci.image import ImageReference, is_oci_url
+
+# These two helpers are private Spack API (checked against Spack v1.2.2) and may be
+# renamed or removed by a Spack upgrade. If they are missing, treat every spec as
+# missing: `spack install` then still installs from the buildcache where it can,
+# so the build stays correct, only slower.
+try:
+    from spack.binary_distribution import _oci_default_tag, _oci_get_blob_info
+except ImportError as e:
+    _oci_default_tag = _oci_get_blob_info = None
+    _private_api_error = e
 
 
 def main():
@@ -64,7 +73,17 @@ def main():
         file=sys.stderr,
     )
 
+    if _oci_get_blob_info is None:
+        print(
+            f"WARNING: Spack private API not available ({_private_api_error}); "
+            "check-buildcache.py needs updating for this Spack version. "
+            f"Treating all {len(all_specs)} specs as missing.",
+            file=sys.stderr,
+        )
+
     def is_missing(spec):
+        if _oci_get_blob_info is None:
+            return spec, True
         tag = _oci_default_tag(spec)
         for img in target_images:
             ref = img.with_tag(tag)
