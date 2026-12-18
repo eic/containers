@@ -1,6 +1,8 @@
 #syntax=docker/dockerfile:1.10
 #check=error=true
-ARG DOCKER_REGISTRY="eicweb/"
+## Build with scripts/build-eic.sh, which sets these for CI, local and fallback
+## base images; the defaults pull the base image built from the default branch.
+ARG DOCKER_REGISTRY="ghcr.io/eic/"
 ARG BUILDER_IMAGE="debian_stable_base"
 ARG RUNTIME_IMAGE="debian_stable_base"
 ARG INTERNAL_TAG="master"

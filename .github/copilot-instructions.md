@@ -26,9 +26,10 @@ The `AGENTS.md` file contains detailed information about:
 ### Essential Commands
 
 ```bash
-# Build stages locally
-docker buildx build --target builder_concretization_default -f containers/eic/Dockerfile .
-docker buildx build --target final -f containers/eic/Dockerfile .
+# Build locally (the scripts pass pinned versions, build contexts and secrets)
+bash scripts/build-base.sh
+bash scripts/build-eic.sh --env ci --target builder_concretization_default
+bash scripts/build-eic.sh --env ci --target final
 
 # Spack environment activation
 spack env activate --dir <path>

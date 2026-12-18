@@ -30,16 +30,21 @@ For installation instructions of `eic-shell`, see the [eic-shell repository](htt
 ### Using the Container
 
 ```bash
-# Pull the latest eic_xl image
-docker pull ghcr.io/eic/eic_xl:latest
+# Pull the nightly eic_xl image (there is no `latest` tag; see below)
+docker pull ghcr.io/eic/eic_xl:nightly
 
 # Run interactively
-docker run -it ghcr.io/eic/eic_xl:latest
+docker run -it ghcr.io/eic/eic_xl:nightly
 
 # Or use Singularity/Apptainer
-singularity pull docker://ghcr.io/eic/eic_xl:latest
-singularity shell eic_xl_latest.sif
+singularity pull docker://ghcr.io/eic/eic_xl:nightly
+singularity shell eic_xl_nightly.sif
 ```
+
+Commonly used tags are `nightly` (default branch, with EDM4eic, EICrecon and
+epic at `main`), `master` (default branch, with the versions pinned in
+`spack-environment/packages.yaml`) and `X.Y-stable` / `X.Y.Z-stable` releases.
+These tags are currently published for `linux/amd64` only.
 
 ## Repository Structure
 
