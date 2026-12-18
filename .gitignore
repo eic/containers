@@ -1,9 +1,9 @@
 # build-*.sh products
 mirrors.yaml
 
-# install.sh products
-eic-shell
-local/
+# install.sh products (anchored: containers/eic/eic-shell is tracked)
+/eic-shell
+/local/
 
 # vim
 ~*

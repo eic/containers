@@ -8,7 +8,7 @@
 #   resolve_git_ref eic/eicrecon abc123def456...
 #
 # Exit codes:
-#   0 - Success (ref resolved or already a SHA)
+#   0 - Success (ref resolved, or already a full SHA)
 #   1 - Invalid arguments or ref not found
 
 set -e
@@ -25,6 +25,8 @@ Arguments:
               - org/repo format (e.g., eic/edm4eic)
               - Full URL (e.g., https://github.com/eic/edm4eic.git)
   ref         Git reference: branch name, tag name, or commit SHA
+              (full SHAs are returned as-is; abbreviated SHAs are expanded
+              through the GitHub API, using GH_TOKEN if set)
 
 Examples:
   # Resolve branch to SHA (org/repo format)
@@ -66,43 +68,65 @@ if [ -z "${ref}" ]; then
   exit 1
 fi
 
-# If it's already a commit SHA (7-40 hex characters), return as-is
-# Full SHAs are 40 chars, but short SHAs (7+) are also valid
-# POSIX-compliant check: use case statement for pattern matching
+# A full commit SHA (40 hex characters) is returned as-is, without network access.
 case "${ref}" in
-  *[!0-9a-f]*)
-    # Contains non-hex characters, not a SHA
-    ;;
+  *[!0-9a-f]*) ;;
   *)
-    # All hex characters, check length
-    ref_len=${#ref}
-    if [ "${ref_len}" -ge 7 ] && [ "${ref_len}" -le 40 ]; then
+    if [ "${#ref}" -eq 40 ]; then
       echo "${ref}"
       exit 0
     fi
     ;;
 esac
 
-# Try to resolve as branch
-sha=$(git ls-remote "${repo_url}" "refs/heads/${ref}" 2>/dev/null | cut -f1)
-if [ -n "${sha}" ]; then
-  echo "${sha}"
-  exit 0
+# List the remote's refs once; report a failure to contact it as such, not as an
+# unknown ref.
+if ! refs=$(git ls-remote "${repo_url}" "refs/heads/${ref}" "refs/tags/${ref}" "refs/tags/${ref}^{}" 2>&1); then
+  echo "Error: git ls-remote ${repo_url} failed:" >&2
+  echo "${refs}" >&2
+  exit 1
 fi
+lookup() {
+  printf '%s\n' "${refs}" | awk -v r="$1" '$2 == r { print $1; exit }'
+}
 
-# Try to resolve as tag
-sha=$(git ls-remote "${repo_url}" "refs/tags/${ref}" 2>/dev/null | cut -f1)
-if [ -n "${sha}" ]; then
-  echo "${sha}"
-  exit 0
-fi
+# Branch first, then the commit an annotated tag points to (peeled ^{} entry),
+# then a lightweight tag (whose ref is the commit itself).
+for candidate in "refs/heads/${ref}" "refs/tags/${ref}^{}" "refs/tags/${ref}"; do
+  sha=$(lookup "${candidate}")
+  if [ -n "${sha}" ]; then
+    echo "${sha}"
+    exit 0
+  fi
+done
 
-# Try to resolve as annotated tag (^{} dereferences to commit)
-sha=$(git ls-remote "${repo_url}" "refs/tags/${ref}^{}" 2>/dev/null | cut -f1)
-if [ -n "${sha}" ]; then
-  echo "${sha}"
-  exit 0
-fi
+# An abbreviated SHA (7-39 hex characters) that is not a branch or tag name: expand
+# it with the GitHub API, which also checks that the commit exists.
+case "${ref}" in
+  *[!0-9a-f]*) ;;
+  *)
+    if [ "${#ref}" -ge 7 ]; then
+      case "${repo_url}" in
+        https://github.com/*)
+          slug="${repo_url#https://github.com/}"
+          slug="${slug%.git}"
+          if sha=$(curl --silent --show-error --fail --location \
+                     --header "Accept: application/vnd.github.sha" \
+                     ${GH_TOKEN:+--header "Authorization: Bearer ${GH_TOKEN}"} \
+                     "https://api.github.com/repos/${slug}/commits/${ref}") \
+             && [ "${#sha}" -eq 40 ]; then
+            echo "${sha}"
+            exit 0
+          fi
+          echo "Error: '${ref}' is not a branch, tag or commit of ${repo_url}" >&2
+          exit 1
+          ;;
+      esac
+      echo "Error: cannot expand abbreviated SHA '${ref}' for ${repo_url}; use the full 40-character SHA" >&2
+      exit 1
+    fi
+    ;;
+esac
 
 # Unable to resolve
 echo "Error: Unable to resolve ref '${ref}' in repository '${repo_url}'" >&2
