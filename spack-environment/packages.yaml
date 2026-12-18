@@ -75,12 +75,16 @@ packages:
     prefer:
     - gcc
     require:
-    - gcc
+    # llvm only for packages that require it (e.g. catboost); any_of, not one_of:
+    # one_of fails to re-concretize included concrete specs (xl/epic overlay)
+    - any_of: [gcc, llvm]
   cxx:
     prefer:
     - gcc
     require:
-    - gcc
+    # llvm only for packages that require it (e.g. catboost); any_of, not one_of:
+    # one_of fails to re-concretize included concrete specs (xl/epic overlay)
+    - any_of: [gcc, llvm]
   cairo:
     require:
     - '@1.18.2:'
