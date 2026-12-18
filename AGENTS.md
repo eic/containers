@@ -52,7 +52,6 @@ All images support both `linux/amd64` and `linux/arm64` architectures through pa
 │   ├── build-push.yml          # Main CI/CD pipeline (calls the two below)
 │   ├── build-base.yml          # Reusable: build one base image
 │   ├── build-eic.yml           # Reusable: build one EIC image
-│   ├── docs.yml                # Documentation deployment
 │   ├── mirror.yaml             # Mirror synchronization
 │   └── pr-backport.yml         # Backport merged PRs to stable branches
 ├── containers/
@@ -282,7 +281,9 @@ Update in `containers/debian/Dockerfile` with version-specific logic.
 ## Documentation
 
 - Documentation is built with **Docsify** from `docs/` directory
-- Deployed via GitHub Pages through `docs.yml` workflow
+- Deployed via GitHub Pages by the `build-artifacts-page` / `deploy-artifacts-page`
+  jobs of `build-push.yml`, together with the capybara reports; `docs/` is always
+  taken from the default branch, also in pull-request runs
 - Update relevant documentation when making architectural changes
 - Use Mermaid diagrams for visual explanations
 - Keep `README.md` updated with major changes
