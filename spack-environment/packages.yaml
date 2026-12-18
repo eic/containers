@@ -110,7 +110,8 @@ packages:
     - '@4.4:'
   cnpy:
     require:
-    - '@master'
+    # Pinned to a commit: the package only offers the master branch.
+    - '@git.4e8810b1a8637695171ed346ce68f6984e585ef4=master'
   covfie:
     require:
     - '@0.14:'

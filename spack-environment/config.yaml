@@ -1,2 +1,1 @@
-config:
-  deprecated: true  # cppgsl to ms-gsl rename
+config: {}
