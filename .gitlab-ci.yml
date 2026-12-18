@@ -990,21 +990,9 @@ clean_pipeline:docker-new:
   tags:
     - docker-new
 
-spack-cache-cleanup:
-  extends: .build
-  stage: finalize
-  when: always
-  allow_failure: true
-  script:
-    - docker buildx build
-        --no-cache
-        --target spack_cache_cleanup
-        --file containers/eic/Dockerfile.spack-cache-cleanup
-        .
-
 ## Remove the per-pipeline BuildKit builder (see BUILDER_NAME).  This job is in its own
 ## builder-cleanup stage without needs, so it only starts after every job of all earlier
-## stages, including spack-cache-cleanup in finalize, has finished.
+## stages, including finalize, has finished.
 ## Canceled pipelines never reach this stage, and a job retried after this job ran
 ## re-creates the builder (see .build), which this job does not remove again; so also
 ## remove the builders of other pipelines once those pipelines have finished.  A

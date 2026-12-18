@@ -69,18 +69,15 @@ Builds the `debian_stable_base` image with Spack and compilers installed.
 sequenceDiagram
     participant GH as GitHub Actions
     participant R as Registry (ghcr.io)
-    participant C as Cache
 
     GH->>GH: Checkout repository
     GH->>GH: Load spack versions<br/>from *.sh files
     GH->>GH: Setup Docker Buildx
-    GH->>C: Restore build mount caches<br/>apt, spack source
     GH->>R: Login to registry
     GH->>GH: Build Dockerfile
     Note over GH: containers/debian/Dockerfile
     GH->>R: Push image by digest
     GH->>R: Push layer cache
-    GH->>C: Save build mount caches
     GH->>GH: Upload digest artifact
 ```
 
@@ -125,13 +122,13 @@ sequenceDiagram
     GH->>GH: Resolve benchmark SHAs
     GH->>GH: Generate mirrors.yaml
     GH->>GH: Setup Docker Buildx
-    GH->>C: Restore build mount caches<br/>ccache, spack source
+    GH->>C: Restore ccache
     GH->>R: Login to registry
     GH->>GH: Build multi-stage Dockerfile
     Note over GH: containers/eic/Dockerfile
     GH->>R: Push image by digest
     GH->>R: Push layer cache
-    GH->>C: Save build mount caches
+    GH->>C: Save ccache
     GH->>GH: Upload digest artifact
 ```
 
@@ -185,14 +182,24 @@ Local builds (`scripts/build-*.sh` without CI) import the public ghcr.io caches 
 
 ### Build Mount Cache
 
-Uses [buildkit-cache-dance](https://github.com/reproducible-containers/buildkit-cache-dance) to persist mount caches:
+`RUN --mount=type=cache` directories live in the BuildKit builder, not in the image.
+How long each one lasts:
 
-| Cache | Path | Contents |
-|-------|------|----------|
-| `var-cache-apt` | `/var/cache/apt` | APT package cache |
-| `var-lib-apt` | `/var/lib/apt` | APT lists cache |
-| `var-cache-spack` | `/var/cache/spack` | Spack source tarballs |
-| `ccache` | `/ccache` | Compiler cache |
+| Mount | Contents | GitHub Actions | GitLab CI |
+|-------|----------|----------------|-----------|
+| `/ccache` (`id=ccache-${TARGETPLATFORM}`) | Compiler cache | Persisted per environment, arch and branch | Per pipeline |
+| `/var/cache/spack` | Spack source tarballs and buildcache blobs | Per job; emptied by `spack clean --downloads` after each builder install | Per pipeline; same |
+| `/var/cache/apt`, `/var/lib/apt/lists` | APT packages and lists | Per job | Per pipeline |
+| `/root/.spack/cache/concretization` | Concretization cache | Per job | Per pipeline |
+
+On GitHub Actions, `build-eic.yml` saves `/ccache` with `actions/cache` and injects it into
+the job's builder with [buildkit-cache-dance](https://github.com/reproducible-containers/buildkit-cache-dance).
+The key is unique per run, so each run saves its updated ccache; a run restores the newest
+ccache of its own branch, else of the default branch. The nightly (custom) stage rebuilds
+EDM4eic, EICrecon and epic at their main branches in every run, which is where ccache pays off.
+The other mounts are not persisted: spack sources and blobs are large and already served from
+the registry, and APT downloads are small. GitLab CI uses a new builder per pipeline (see
+`BUILDER_NAME` in `.gitlab-ci.yml`), so no mount outlives a pipeline there.
 
 ### Spack Buildcache
 

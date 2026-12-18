@@ -47,31 +47,37 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
         id: buildx
-      - name: Cache build mounts
-        # Cache mount contents (ccache, apt cache, spack cache) using GitHub Actions cache
-        # This is separate from the registry cache which stores image layers
+      # Persist the ccache directory (only) across runs: the nightly builds recompile
+      # EDM4eic, EICrecon and epic at their main branches every time.  Other cache
+      # mounts (apt, /var/cache/spack) are deliberately not persisted; see
+      # docs/build-pipeline.md.  Concretization-only matrix entries compile nothing.
+      - name: Restore ccache
+        if: ${{ !contains(matrix.target, 'concretization') }}
         # Reference: https://docs.docker.com/build/ci/github-actions/cache/#cache-mounts
-        # Implementation: https://github.com/reproducible-containers/buildkit-cache-dance
         uses: actions/cache@v6
-        id: cache-eic-mounts
         with:
-          path: cache-mount-eic-${{ matrix.arch }}
-          key: ${{ matrix.arch }}-eic-${{ matrix.ENV }}-mounts-${{ github.ref_name }}
+          path: ccache-mount
+          # Run-unique key, so that every run saves its updated ccache; restore the
+          # newest one of this branch, else of the default branch.
+          key: ccache-eic-${{ matrix.ENV }}-${{ matrix.arch }}-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ matrix.arch }}-eic-${{ matrix.ENV }}-mounts-main
-            ${{ matrix.arch }}-eic-${{ matrix.ENV }}-mounts-
-            ${{ matrix.arch }}-eic-mounts-
-      - name: Inject cache mounts into builder
+            ccache-eic-${{ matrix.ENV }}-${{ matrix.arch }}-${{ github.ref_name }}-
+            ccache-eic-${{ matrix.ENV }}-${{ matrix.arch }}-${{ github.event.repository.default_branch }}-
+      - name: Inject ccache into builder
+        if: ${{ !contains(matrix.target, 'concretization') }}
+        # Implementation: https://github.com/reproducible-containers/buildkit-cache-dance
         uses: reproducible-containers/buildkit-cache-dance@v3
         with:
           builder: ${{ steps.buildx.outputs.name }}
-          cache-dir: cache-mount-eic-${{ matrix.arch }}
+          # The key is the directory saved by actions/cache above; the id must match
+          # the cache mount in containers/eic/Dockerfile (id=ccache-${TARGETPLATFORM}).
           cache-map: |
             {
-              "ccache": "/ccache",
-              "var-cache-spack": "/var/cache/spack"
+              "ccache-mount": {
+                "target": "/ccache",
+                "id": "ccache-${{ matrix.PLATFORM }}"
+              }
             }
-          skip-extraction: ${{ steps.cache-eic-mounts.outputs.cache-hit }}
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         if: ${{ env.DH_PUSH == '1' }}
