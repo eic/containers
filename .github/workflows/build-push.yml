@@ -202,6 +202,9 @@ jobs:
           images: |
             name=${{ env.DH_REGISTRY }}/${{ env.DH_REGISTRY_USER }}/${{ steps.digests.outputs.image }},enable=${{ env.DH_PUSH != 0 }}
             name=${{ env.GH_REGISTRY }}/${{ env.GH_REGISTRY_USER }}/${{ steps.digests.outputs.image }},enable=${{ env.GH_PUSH != 0 }}
+          # No implicit `latest`: metadata-action adds it for type=match tags.
+          flavor: |
+            latest=false
           tags: |
             ${{ env.INTERNAL_TAG }}
             type=ref,prefix=unstable-pr-,event=pr
@@ -424,6 +427,9 @@ jobs:
           images: |
             name=${{ env.DH_REGISTRY }}/${{ env.DH_REGISTRY_USER }}/${{ steps.digests.outputs.image }},enable=${{ env.DH_PUSH != 0 }}
             name=${{ env.GH_REGISTRY }}/${{ env.GH_REGISTRY_USER }}/${{ steps.digests.outputs.image }},enable=${{ env.GH_PUSH != 0 }}
+          # No implicit `latest`: metadata-action adds it for type=match tags.
+          flavor: |
+            latest=false
           tags: |
             ${{ env.INTERNAL_TAG }}-${{ matrix.BUILD_TYPE }}
             type=ref,prefix=unstable-pr-,event=pr,suffix=-${{ matrix.BUILD_TYPE }}

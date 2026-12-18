@@ -106,9 +106,12 @@ sequenceDiagram
 ```
 
 **Output Tags:**
-- `pipeline-{run_id}` - Internal tag for CI chaining
-- `unstable-pr-{number}` - For pull requests
-- Version tags for releases
+- `pipeline-{run_id}` - Internal tag for CI chaining (deleted after 14 days)
+- `unstable-pr-{number}` - For pull requests (deleted once the pull request is closed)
+- Version tags for releases (on a manual dispatch from a `v*` tag); never `latest`
+
+`.github/workflows/cleanup-ghcr.yml` deletes the expired tags weekly; see `AGENTS.md`
+(Buildcache Management) for the rules and how to turn deletion on.
 
 ### EIC Image Job
 
