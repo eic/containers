@@ -84,6 +84,7 @@ spack:
   - prmon
   - professor
   - pyrobird
+  - pythia6-eic
   - pythia8
   - py-awkward
   - py-bokeh
