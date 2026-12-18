@@ -193,7 +193,18 @@ git -C ${SPACK_ROOT} checkout ${SPACK_SHA:-${SPACK_VERSION}}
 if [ -n "${SPACK_CHERRYPICKS}" ] ; then
   SPACK_CHERRYPICKS="${SPACK_CHERRYPICKS// /$'\n'}"
   SPACK_CHERRYPICKS_FILES="${SPACK_CHERRYPICKS_FILES// /$'\n'}"
+  # Fail on an unknown hash: git rev-list below would print "bad object" and
+  # yield an empty list, which silently skips every cherry-pick (no pipefail
+  # here, since grep -m closes the pipe early)
+  for hash in ${SPACK_CHERRYPICKS} ; do
+    git -C ${SPACK_ROOT} cat-file -e "${hash}^{commit}" || { echo "Unknown cherry-pick ${hash}" >&2 ; exit 1 ; }
+  done
+  ncherrypicks=$(echo "${SPACK_CHERRYPICKS}" | wc -l)
   SPACK_CHERRYPICKS=$(git -C ${SPACK_ROOT} rev-list --topo-order ${SPACK_CHERRYPICKS} | grep -m $(echo "${SPACK_CHERRYPICKS}" | wc -l)  "${SPACK_CHERRYPICKS}" | tac)
+  if [ "$(echo "${SPACK_CHERRYPICKS}" | wc -l)" -ne "${ncherrypicks}" ] ; then
+    echo "Expected ${ncherrypicks} cherry-picks, found: ${SPACK_CHERRYPICKS}" >&2
+    exit 1
+  fi
   eval "declare -A SPACK_CHERRYPICKS_FILES_ARRAY=(${SPACK_CHERRYPICKS_FILES})"
   for hash in ${SPACK_CHERRYPICKS} ; do
     if git -C ${SPACK_ROOT} merge-base --is-ancestor "${hash}" HEAD ; then
@@ -209,6 +220,7 @@ if [ -n "${SPACK_CHERRYPICKS}" ] ; then
   done
 fi
 git -C ${SPACK_ROOT} gc --prune=all --aggressive
+grep -q 'timeout=60' ${SPACK_ROOT}/lib/spack/spack/stage.py || { echo "stage.py patch does not apply" >&2 ; exit 1 ; }
 sed -i 's/timeout=60/timeout=None/' ${SPACK_ROOT}/lib/spack/spack/stage.py
 ln -s ${SPACK_ROOT}/share/spack/docker/entrypoint.bash /usr/bin/docker-shell
 ln -s ${SPACK_ROOT}/share/spack/docker/entrypoint.bash /usr/bin/interactive-shell
@@ -235,7 +247,18 @@ git -C ${SPACKPACKAGES_ROOT} checkout ${SPACKPACKAGES_SHA:-${SPACKPACKAGES_VERSI
 if [ -n "${SPACKPACKAGES_CHERRYPICKS}" ] ; then
   SPACKPACKAGES_CHERRYPICKS="${SPACKPACKAGES_CHERRYPICKS// /$'\n'}"
   SPACKPACKAGES_CHERRYPICKS_FILES="${SPACKPACKAGES_CHERRYPICKS_FILES// /$'\n'}"
+  # Fail on an unknown hash: git rev-list below would print "bad object" and
+  # yield an empty list, which silently skips every cherry-pick (no pipefail
+  # here, since grep -m closes the pipe early)
+  for hash in ${SPACKPACKAGES_CHERRYPICKS} ; do
+    git -C ${SPACKPACKAGES_ROOT} cat-file -e "${hash}^{commit}" || { echo "Unknown cherry-pick ${hash}" >&2 ; exit 1 ; }
+  done
+  ncherrypicks=$(echo "${SPACKPACKAGES_CHERRYPICKS}" | wc -l)
   SPACKPACKAGES_CHERRYPICKS=$(git -C ${SPACKPACKAGES_ROOT} rev-list --topo-order ${SPACKPACKAGES_CHERRYPICKS} | grep -m $(echo "${SPACKPACKAGES_CHERRYPICKS}" | wc -l)  "${SPACKPACKAGES_CHERRYPICKS}" | tac)
+  if [ "$(echo "${SPACKPACKAGES_CHERRYPICKS}" | wc -l)" -ne "${ncherrypicks}" ] ; then
+    echo "Expected ${ncherrypicks} cherry-picks, found: ${SPACKPACKAGES_CHERRYPICKS}" >&2
+    exit 1
+  fi
   eval "declare -A SPACKPACKAGES_CHERRYPICKS_FILES_ARRAY=(${SPACKPACKAGES_CHERRYPICKS_FILES})"
   for hash in ${SPACKPACKAGES_CHERRYPICKS} ; do
     if git -C ${SPACKPACKAGES_ROOT} merge-base --is-ancestor "${hash}" HEAD ; then
