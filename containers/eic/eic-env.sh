@@ -14,21 +14,24 @@ unset _eic_profile
 ## note: must match the name used below; PS1 is built from ${ps1_preamble}
 ps1_preamble='eic-shell> '
 ## try to guess who we are
-## note: we use sigils for the following cases:
-## - no sigil for nightly builds (jug_xl> )
-## - (*) for master builds     (jug_xl*> )
-## - (+) for stable (versioned) (jug_xl+> )
-## - (?) for unstable (MR)      (jug_xl?> )
+## note: we use sigils for the following cases, based on the version string that
+## scripts/build-eic.sh writes (GitLab: <export tag>-<build type>-<sha>, GitHub
+## Actions: github-<build type>-<sha>, local: local-<build type>-<sha>):
+## - (?) for unstable (PR/MR), GitHub Actions and local builds (jug_xl?> )
+## - no sigil for nightly builds   (jug_xl> )
+## - (*) for master builds         (jug_xl*> )
+## - (+) for stable (versioned, X.Y[.Z]-...) (jug_xl+> )
 if [ -f /etc/jug_info ]; then
   _eic_container=$(grep -e 'jug_' /etc/jug_info | tail -n 1 | awk '{print($2);}')
   _eic_container=${_eic_container%:}    ## jug_xl
   _eic_version=$(grep -e 'jug_' /etc/jug_info | tail -n 1 | awk '{print($3);}')
   if [ -n "${_eic_container}" ]; then
     case "${_eic_version}" in
-      *unstable*) sigil="?" ;;
+      *unstable*|github-*|local-*) sigil="?" ;;
       *nightly*)  sigil="" ;;
-      *testing*)  sigil="*" ;;
-      *) sigil="+" ;;
+      master-*|*testing*) sigil="*" ;;
+      [0-9]*) sigil="+" ;;
+      *) sigil="?" ;;     ## e.g. external triggers (eicrecon-<sha>-default-...)
     esac
     ps1_preamble="${_eic_container}${sigil}> "
     export PS1_SIGIL=${sigil}
