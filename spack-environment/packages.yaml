@@ -27,6 +27,19 @@ packages:
     #- any_of: [+ipo, '@:']
     - any_of: [build_system=cmake, '@:']
     - any_of: [build_type=Release, '@:']
+    # Compile c/cxx with gcc only: c/cxx below allow llvm, but these conflicts
+    # forbid it for every package without its own `conflict:` list (a package
+    # list replaces this one); only clang-only packages (catboost) get one.
+    # Written as `spec: '@:'` + `when:` so that only matching nodes activate
+    # them: a plain `spec: '%c=llvm'` conflict penalizes every other node in
+    # the solver, and changes ~100 unrelated packages in xl.
+    conflict:
+    - spec: '@:'
+      when: '%c=llvm'
+      message: only packages with their own conflict list may use llvm for c
+    - spec: '@:'
+      when: '%cxx=llvm'
+      message: only packages with their own conflict list may use llvm for cxx
   abseil-cpp:
     require:
     # Without constraints on abseil-cpp, we end up with cxxstd=14 branches
@@ -75,20 +88,25 @@ packages:
     prefer:
     - gcc
     require:
-    # llvm only for packages that require it (e.g. catboost); any_of, not one_of:
+    # llvm only where allowed by packages:all:conflict; any_of, not one_of:
     # one_of fails to re-concretize included concrete specs (xl/epic overlay)
     - any_of: [gcc, llvm]
   cxx:
     prefer:
     - gcc
     require:
-    # llvm only for packages that require it (e.g. catboost); any_of, not one_of:
+    # llvm only where allowed by packages:all:conflict; any_of, not one_of:
     # one_of fails to re-concretize included concrete specs (xl/epic overlay)
     - any_of: [gcc, llvm]
   cairo:
     require:
     - '@1.18.2:'
     - +fc+ft+X+pdf+gobject build_system=meson
+  catboost:
+    # clang-only package: replaces the packages:all:conflict on llvm
+    conflict:
+    - '%c=gcc'
+    - '%cxx=gcc'
   catch2:
     require:
     - '@3.4.0:'
