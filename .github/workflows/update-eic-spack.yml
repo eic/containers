@@ -22,9 +22,11 @@ jobs:
         with:
           ref: master
           fetch-depth: 0
-          # Pull requests opened with the default GITHUB_TOKEN do not trigger
-          # other workflows. Set the EIC_SPACK_UPDATE_TOKEN secret (a PAT or
-          # GitHub App token) for the PR to get CI runs.
+          # Pushes and pull requests made with the default GITHUB_TOKEN do not
+          # trigger other workflows. The EPIC_PULL_REQUESTS_READ_WRITE secret
+          # (a PAT or GitHub App token) is used instead so that the PR gets CI
+          # runs; it needs Contents: write and Pull requests: write on this
+          # repository, since checkout persists it as the push credential.
           token: ${{ secrets.EPIC_PULL_REQUESTS_READ_WRITE || github.token }}
 
       - name: Create or update pull request
