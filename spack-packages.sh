@@ -37,6 +37,7 @@ dddcae1cb27e10d63582831225e62dd8cac3e0fb
 8ac48a243e7bcfb5c419829f74e7147692ce7125
 d72f591ebce1596ff20ae0cb89f3e3bf33a5a8e9
 ef2f12ccc380be69b8533ae69a8d5a625ca72675
+b08d7ed9b678042098421bab7d7352c64291c9e4
 ---
 ## Optional hash table with comma-separated file list
 ## For these commits, the cherry-pick will be restricted to the listed files only.
@@ -72,3 +73,4 @@ read -r -d '' SPACKPACKAGES_CHERRYPICKS_FILES <<- \
 ## 8ac48a243e7bcfb5c419829f74e7147692ce7125: dd4hep: add v1.39
 ## d72f591ebce1596ff20ae0cb89f3e3bf33a5a8e9: dd4hep: add v1.39.1
 ## ef2f12ccc380be69b8533ae69a8d5a625ca72675: sherpa: add v3.0.4, v3.0.5; limit swig
+## b08d7ed9b678042098421bab7d7352c64291c9e4: geant4: add v11.5.0 and data (g4emlow 9.0, g4radioactivedecay 6.1.4)

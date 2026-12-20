@@ -258,7 +258,7 @@ packages:
       prefix: /opt/software/externals/g4urrpt
   geant4:
     require:
-    - '@11.4.1.east'
+    - '@11.5.0'
     - cxxstd=23 -vecgeom +threads -vtk
     - any_of: [+opengl +qt +x11, -opengl -qt -x11]
   geant4-data:
