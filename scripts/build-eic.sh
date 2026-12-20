@@ -140,6 +140,12 @@ if [ "${CI_MODE}" != "local" ]; then
       -e "s|\${CI_PROJECT_PATH}|$(sed_escape "${CI_PROJECT_PATH}")|g" \
       -e "s|\${SPACKPACKAGES_VERSION}|$(sed_escape "${SPACKPACKAGES_VERSION}")|g" \
       "${REPO_DIR}/mirrors.yaml.in" > "${MIRRORS_YAML}"
+  if [ "${CI_MODE}" = "github" ]; then
+    ## On GitHub Actions CI_REGISTRY/CI_PROJECT_PATH are ghcr.io/eic, so the eicweb
+    ## mirror has the same URL as the ghcr mirror and both would autopush every
+    ## package: keep only the ghcr entry.
+    sed -i '/^  eicweb:$/,/^  ghcr:$/{/^  ghcr:$/!d}' "${MIRRORS_YAML}"
+  fi
 else
   ## Local mode: public-only mirrors (no credentials required)
   cat > "${MIRRORS_YAML}" <<EOF
@@ -213,7 +219,12 @@ for build_type in "${BUILD_TYPES[@]}"; do
   build_cmd+=(${BUILD_OPTIONS})
 
   ## Output mode: push-by-digest in all CI modes; load locally
-  if [ "${CI_MODE}" != "local" ]; then
+  if [ "${CI_MODE}" != "local" ] && [ "${BUILD_TARGET}" != "final" ]; then
+    ## Intermediate targets (e.g. the concretization-only cuda/tf legs on GitHub
+    ## Actions) only check that the stage builds and fill the layer cache: push no
+    ## image, which no manifest job would tag, and write no metadata file.
+    build_cmd+=(--output "type=cacheonly")
+  elif [ "${CI_MODE}" != "local" ]; then
     ## Push by digest; CI wrapper creates final tags via imagetools create.
     ## Always write a per-build-type metadata file so manifest jobs can identify it.
     build_cmd+=(--output "type=image,name=${IMAGE_REPO},push-by-digest=true,name-canonical=true,push=true")
