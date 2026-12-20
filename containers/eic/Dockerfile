@@ -401,13 +401,7 @@ spack config blame upstreams
 EOF
 
 ## Workaround for Spack creating config files with limited permissions (see https://github.com/spack/spack/issues/52651)
-## The user scope location depends on the Spack version (~/.spack or ~/.config/spack),
-## and SPACK_DISABLE_LOCAL_CONFIG hides it from Spack, so unset that to locate it.
-RUN <<EOF
-set -e
-chmod 644 ${SPACK_ROOT}/etc/spack/*.yaml
-chmod 644 "$(dirname "$(env -u SPACK_DISABLE_LOCAL_CONFIG spack config --scope user edit --print-file config)")"/*.yaml
-EOF
+RUN chmod 644 ${SPACK_ROOT}/etc/spack/*.yaml ${HOME}/.config/spack/*.yaml
 
 ## Install benchmarks into the container
 ARG BENCHMARK_DET_SHA=""
