@@ -640,7 +640,7 @@ user_spack_environment:
   script:
     - source /opt/spack/share/spack/setup-env.sh
     - spack env activate --create edm4eic
-    - spack add edm4eic@git.main cxxstd=20
+    - spack add edm4eic@git.main cxxstd=23
     - spack concretize
     - spack install --only dependencies edm4eic
     - spack install --verbose
