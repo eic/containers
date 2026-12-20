@@ -27,6 +27,9 @@ packages:
     #- any_of: [+ipo, '@:']
     - any_of: [build_system=cmake, '@:']
     - any_of: [build_type=Release, '@:']
+    deprecation:
+      allow:
+      - severity: critical  # cppgsl to ms-gsl rename
   abseil-cpp:
     require:
     # Without constraints on abseil-cpp, we end up with cxxstd=14 branches
