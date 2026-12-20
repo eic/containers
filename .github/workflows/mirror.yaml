@@ -36,6 +36,10 @@ jobs:
         fetch-depth: 0
         ref: ${{ github.head_ref }}
     - name: Push to EICweb
+      ## On a delete event the push/PR syncs (`git push --prune`) have usually already
+      ## removed the branch, and `git push -d` then fails with "remote ref does not
+      ## exist"; do not fail the run for that.
+      continue-on-error: ${{ github.event_name == 'delete' }}
       ## Pinned to a commit rather than @master: this step is handed
       ## GITLAB_TOKEN and GITLAB_USERNAME, so a moving branch ref would let
       ## any change to that repository run with our credentials without
@@ -60,7 +64,7 @@ jobs:
           GITHUB_REPOSITORY=${{ github.repository }}
           GITHUB_SHA=${{ github.event.pull_request.head.sha || github.sha }}
           GITHUB_PR=${{ github.event.pull_request.number }}
-          PIPELINE_NAME_CONTAINER=${{ github.repository }}: ${{ github.event.pull_request.title || github.ref_name }}
+          PIPELINE_NAME=${{ github.repository }}: ${{ github.event.pull_request.title || github.ref_name }}
     - name: Set pending EICweb status
       if: ${{ github.event_name != 'delete' }}
       env:
