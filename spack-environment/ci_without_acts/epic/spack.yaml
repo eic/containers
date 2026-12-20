@@ -2,7 +2,6 @@ spack:
   include:
   - ../spack.lock
   - ../../concretizer.yaml
-  - ../../config.yaml
   - ../../packages.yaml
   - ../../view.yaml
   specs:

@@ -8,7 +8,10 @@
 concretizer:
   concretization_cache:
     enable: true
-    url: ~/.spack/cache/concretization
+    # $cache_home is the XDG cache directory (~/.cache/spack) since Spack v1.3.
+    # Spack's default, $cache_home/$spack_instance_id/cache/concretization,
+    # contains a hash, so it cannot be a fixed Docker cache mount target.
+    url: $cache_home/concretization
   reuse:
     roots: true
     from:

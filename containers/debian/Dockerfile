@@ -272,7 +272,7 @@ target=${target[${TARGETPLATFORM}]}
 spack config --scope spack add "packages:all:require:[target=${target}]"
 spack config --scope spack add "packages:all:target:[${target}]"
 spack config blame packages
-mkdir -p $HOME/.spack/  # workaround for Spack not creating config directory automatically in some versions (see https://github.com/spack/spack/issues/51564)
+mkdir -p $HOME/.config/spack/  # workaround for Spack not creating config directory automatically in some versions (see https://github.com/spack/spack/issues/51564)
 spack config --scope user add "config:suppress_gpg_warnings:true"
 spack config --scope user add "config:db_lock_timeout:3600"
 spack config --scope user add "config:source_cache:/var/cache/spack"
@@ -307,7 +307,7 @@ spack compiler find --scope spack
 #
 # 2. Why GCC_AR must be set in Spack's external configuration:
 #    Spack discovers the system GCC as an "external" compiler and records it
-#    in packages.yaml/compilers.yaml.  However, Spack does not automatically
+#    in packages.yaml.  However, Spack does not automatically
 #    export GCC_AR to all build environments for that external GCC.  By
 #    adding extra_attributes.environment.set.GCC_AR here, we force Spack to
 #    set GCC_AR=gcc-ar whenever it uses this external GCC, so that LTO builds
@@ -316,7 +316,6 @@ spack compiler find --scope spack
 yq -iy '.packages.gcc.externals[].extra_attributes += {"environment": {"set": {"GCC_AR": "gcc-ar"}}}' ${SPACK_ROOT}/etc/spack/packages.yaml
 # Ensure LLVM externals satisfy iwyu variant requirements (targets=all)
 yq -iy '.packages.llvm.externals[].spec += " +python targets=all"' ${SPACK_ROOT}/etc/spack/packages.yaml
-spack config blame compilers
 spack config blame packages
 EOF
 
@@ -379,7 +378,7 @@ spack repo add --scope spack "${EICSPACK_ROOT}/spack_repo/eic"
 EOF
 
 ## Workaround for Spack creating config files with limited permissions (see https://github.com/spack/spack/issues/52651)
-RUN chmod 644 ${SPACK_ROOT}/etc/spack/*.yaml ${HOME}/.spack/*.yaml
+RUN chmod 644 ${SPACK_ROOT}/etc/spack/*.yaml ${HOME}/.config/spack/*.yaml
 
 ## Place cvmfs catalogs for system directories
 ## /etc and /usr are core system-directory subtrees created in the base image,
