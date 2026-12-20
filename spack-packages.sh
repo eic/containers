@@ -45,6 +45,7 @@ b08d7ed9b678042098421bab7d7352c64291c9e4
 read -r -d '' SPACKPACKAGES_CHERRYPICKS_FILES <<- \
 --- || true
 [8d5fa81819ae39f15ca044a0196431e2a26dce3f]=repos/spack_repo/builtin/packages/celeritas/package.py
+[b08d7ed9b678042098421bab7d7352c64291c9e4]=repos/spack_repo/builtin/packages/g4emlow/package.py,repos/spack_repo/builtin/packages/g4radioactivedecay/package.py,repos/spack_repo/builtin/packages/geant4/package.py,repos/spack_repo/builtin/packages/geant4_data/package.py
 ---
 ## Ref: https://github.com/spack/spack-packages/commit/[hash]
 ## [hash]: [description]
