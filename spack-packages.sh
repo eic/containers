@@ -37,6 +37,9 @@ dddcae1cb27e10d63582831225e62dd8cac3e0fb
 8ac48a243e7bcfb5c419829f74e7147692ce7125
 d72f591ebce1596ff20ae0cb89f3e3bf33a5a8e9
 ef2f12ccc380be69b8533ae69a8d5a625ca72675
+dd010209c68a17c6578b94bf23f306a9cf3055e0
+7079243feddd7ae6dd9e8f7f68ee77588b6f250d
+7b9e86c4b06845951ff2720787a83599f32667c2
 b08d7ed9b678042098421bab7d7352c64291c9e4
 ---
 ## Optional hash table with comma-separated file list
@@ -45,6 +48,7 @@ b08d7ed9b678042098421bab7d7352c64291c9e4
 read -r -d '' SPACKPACKAGES_CHERRYPICKS_FILES <<- \
 --- || true
 [8d5fa81819ae39f15ca044a0196431e2a26dce3f]=repos/spack_repo/builtin/packages/celeritas/package.py
+[dd010209c68a17c6578b94bf23f306a9cf3055e0]=repos/spack_repo/builtin/packages/geant4_data/package.py
 [b08d7ed9b678042098421bab7d7352c64291c9e4]=repos/spack_repo/builtin/packages/g4emlow/package.py,repos/spack_repo/builtin/packages/g4radioactivedecay/package.py,repos/spack_repo/builtin/packages/geant4/package.py,repos/spack_repo/builtin/packages/geant4_data/package.py
 ---
 ## Ref: https://github.com/spack/spack-packages/commit/[hash]
@@ -74,4 +78,7 @@ read -r -d '' SPACKPACKAGES_CHERRYPICKS_FILES <<- \
 ## 8ac48a243e7bcfb5c419829f74e7147692ce7125: dd4hep: add v1.39
 ## d72f591ebce1596ff20ae0cb89f3e3bf33a5a8e9: dd4hep: add v1.39.1
 ## ef2f12ccc380be69b8533ae69a8d5a625ca72675: sherpa: add v3.0.4, v3.0.5; limit swig
+## dd010209c68a17c6578b94bf23f306a9cf3055e0: HEP: require qmake=qt-base; rm geant4 ^qt@5 build
+## 7079243feddd7ae6dd9e8f7f68ee77588b6f250d: geant4: new version 11.4.3
+## 7b9e86c4b06845951ff2720787a83599f32667c2: geant4: fix duplicate ion creation with libc++ 22
 ## b08d7ed9b678042098421bab7d7352c64291c9e4: geant4: add v11.5.0 and data (g4emlow 9.0, g4radioactivedecay 6.1.4)
