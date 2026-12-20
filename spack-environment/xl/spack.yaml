@@ -84,6 +84,7 @@ spack:
   - prmon
   - professor
   - pyrobird
+  - pythia6-eic
   - pythia8
   - py-awkward
   - py-bokeh
@@ -139,7 +140,7 @@ spack:
   - rivet
   - root
   - rucio-eic-mcp-server
-  - timeframebuilder
+  - sartre
   - sherpa
   - simsipm
   - slurm sysconfdir=/etc/slurm
@@ -147,6 +148,7 @@ spack:
   - spdlog
   - stow
   - strace
+  - timeframebuilder
   - uproot-mcp-server
   - valgrind
   - xeyes
