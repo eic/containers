@@ -1,22 +1,16 @@
 #!/usr/bin/env bash
 
-piped_args=()
-if [ -p /dev/stdin ]; then
-  # If we want to read the input line by line
-  while IFS= read line; do
-    piped_args+=("${line}")
-  done
-fi
-
 ## Properly setup environment
 . /etc/eic-env.sh
 
-
 ### Fire off bash
-if [ "${#piped_args[@]}" != "0" ]; then
-  printf "%s\n" "${piped_args[@]}" | bash -s -- --norc --noprofile
-elif [ $# -gt 0 ]; then
+if [ $# -gt 0 ]; then
+  ## Command given (e.g. `eic-shell -- cmd`, or as the image's SHELL)
   exec bash -c "$@"
+elif [ -p /dev/stdin ]; then
+  ## Script on a pipe (`echo cmd | eic-shell`): bash reads it from stdin itself.
+  ## Options go before -s; anything after -s would become positional arguments.
+  exec bash --norc --noprofile -s
 else
   exec bash --norc --noprofile
 fi
