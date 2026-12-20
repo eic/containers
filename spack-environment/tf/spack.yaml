@@ -10,9 +10,6 @@ spack:
     cxx:
       require::
       - any_of: [gcc, llvm]  # py-tensorflow@2.21: requires clang
-    eigen:
-      require::
-      - '@5.0.1:'  # py-ml-dtypes requires eigen@5 (build only)
   specs:
   - edm4hep
   - onnx
