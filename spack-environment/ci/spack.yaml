@@ -9,6 +9,7 @@ spack:
   - acts
   - actsvg
   - afterburner
+  - catboost
   - cmake
   - covfie
   - dd4hep

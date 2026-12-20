@@ -13,6 +13,7 @@ spack:
   - autoconf
   - automake
   - cairo
+  - catboost
   - catch2
   - celeritas
   - clang-build-analyzer
@@ -90,8 +91,6 @@ spack:
   - py-bokeh
   - py-boost-histogram
   - py-boto3
-  # TODO: enable py-catboost once the spack package is available upstream
-  # - py-catboost
   - py-dask
   - py-dask-histogram
   - py-deepdiff
