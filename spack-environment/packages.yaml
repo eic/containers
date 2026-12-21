@@ -2,8 +2,8 @@
 # Note that spack can deviate from these preferences for various reasons:
 # - if explicitly requested in spack.yaml
 # - if required to satisfy explicit requests
-# - if reuse == true and build caches contain other versions/variants
-#   (this is disabled by concretize:reuse:false in concretizer.yaml)
+# - if already installed specs are reused (concretizer:reuse in concretizer.yaml
+#   reuses roots from the local install tree only, not from build caches)
 #
 # The variants in packages:all:variants are overridden by package-specific
 # variants. Therefore, we use the pattern require:any_of:[+variant,@:]
@@ -96,10 +96,6 @@ packages:
     - cxxstd=23
     - +covfie +geant4 +hepmc3  +vecgeom
     - one_of: [~cuda +root, +cuda +ipo ~root]
-  cernlib:
-    require:
-    - '@2022.11.08.0-free'
-    - -shared
   clhep:
     require:
     - '@2.4.7.2'
@@ -131,7 +127,8 @@ packages:
   dbus:
     require:
     # Until 1.15.12, https://gitlab.freedesktop.org/dbus/dbus/-/commit/b104667bd7ec55dda057ff4ffdde848336f253f4,
-    # the meson build assumes that the user name exists as a group name as well. Require 1.14.10 (only autotools).
+    # the meson build assumes that the user name exists as a group name as well;
+    # 1.16.2 and later include the fix.
     - '@1.16.2:'
   dd4hep:
     require:
@@ -228,10 +225,6 @@ packages:
     require:
     - '@git.v0.2.1'
     - +dd4hep
-  gaudi:
-    require:
-    - '@39.4'
-    - +aida
   gdb:
     require:
     - '@15.2:'
@@ -327,21 +320,12 @@ packages:
     require:
     - '@2026.03.01'
     - -ipo ~perfetto +podio +root +zmq
-  juggler:
-    require:
-    - '@15.2.0' # JUGGLER_VERSION
   julia:
     require:
     - '@1.12'
   just:
     require:
     - '@1.46.0'
-  k4actstracking:
-    require:
-    - '@0.1'
-  k4fwcore:
-    require:
-    - '@1.5'
   kfparticle:
     require:
     - '@1.1-alice10'
@@ -380,10 +364,6 @@ packages:
   madx:
     require:
     - '@5.08.01:'
-  mesa:
-    require:
-    - '@23.3.6'
-    - +glx +llvm +opengl +opengles +osmesa
   mosquitto:
     require:
     - '@2.0.18:'
@@ -661,10 +641,6 @@ packages:
   qmake:
     require:
     - qt-base
-  qt:
-    require:
-    - '@5.15.12:'
-    - +opengl
   qt-base:
     require:
     - '@6.7.2:'
@@ -734,10 +710,6 @@ packages:
   tbb:
     require:
     - 'intel-tbb'
-  tensorflow-lite:
-    require:
-    - '@2.8.0'
-    - -xnnpack
   timeframebuilder:
     require:
     - '@0.9.2'
