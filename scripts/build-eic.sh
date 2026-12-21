@@ -45,6 +45,18 @@ in the same Docker session so that the shared base stages (default environment
 concretization and installation) are only built once and reused from the local BuildKit
 layer cache.
 
+Source versions (environment variables; branch, tag or commit; resolved to commits
+with scripts/resolve_git_ref unless already a full SHA):
+  EDM4EIC_VERSION, EICRECON_VERSION, EPIC_VERSION
+                      Override the version in both build types (default build:
+                      packages.yaml / epic/spack.yaml; nightly build: main).
+  NIGHTLY_EDM4EIC_VERSION, NIGHTLY_EICRECON_VERSION, NIGHTLY_EPIC_VERSION
+                      Version for the nightly build only (default: the override
+                      above, else main). CI sets these to commits resolved once
+                      per pipeline, so that all architectures build the same code.
+  BENCHMARK_DET_VERSION, BENCHMARK_PHY_VERSION, BENCHMARK_GEN_VERSION
+                      Benchmark repositories (default: master, master, main).
+
 GitHub Actions mode (GITHUB_ACTIONS=true):
   Set GH_REGISTRY, GH_REGISTRY_USER, JOBS. The script derives cache-key slugs
   from GITHUB_HEAD_REF (PR source branch, when set) or GITHUB_REF_NAME
@@ -155,9 +167,9 @@ fi
 
 ## Resolve SHAs (network calls — skipped if version is already a SHA)
 echo "Resolving git SHAs..."
-BENCHMARK_DET_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/detector_benchmarks master)
-BENCHMARK_PHY_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/physics_benchmarks master)
-BENCHMARK_GEN_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/generator_benchmarks main)
+BENCHMARK_DET_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/detector_benchmarks  "${BENCHMARK_DET_VERSION:-master}")
+BENCHMARK_PHY_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/physics_benchmarks   "${BENCHMARK_PHY_VERSION:-master}")
+BENCHMARK_GEN_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/generator_benchmarks "${BENCHMARK_GEN_VERSION:-main}")
 
 ## Compute per-ENV duplicate allowlist (independent of build type)
 case "${ENV}" in
@@ -197,9 +209,9 @@ for build_type in "${BUILD_TYPES[@]}"; do
   ## Resolve optional version overrides (nightly always resolves; default only if version set)
   unset EDM4EIC_SHA EICRECON_SHA EPIC_SHA
   if [ "${build_type}" = "nightly" ]; then
-    EDM4EIC_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/EDM4eic "${EDM4EIC_VERSION:-main}")
-    EICRECON_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/EICrecon "${EICRECON_VERSION:-main}")
-    EPIC_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/epic "${EPIC_VERSION:-main}")
+    EDM4EIC_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/EDM4eic "${NIGHTLY_EDM4EIC_VERSION:-${EDM4EIC_VERSION:-main}}")
+    EICRECON_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/EICrecon "${NIGHTLY_EICRECON_VERSION:-${EICRECON_VERSION:-main}}")
+    EPIC_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/epic "${NIGHTLY_EPIC_VERSION:-${EPIC_VERSION:-main}}")
   else
     ## default build: only resolve if version is explicitly provided
     [ -n "${EDM4EIC_VERSION}" ]  && EDM4EIC_SHA=$(sh "${REPO_DIR}/scripts/resolve_git_ref" eic/EDM4eic  "${EDM4EIC_VERSION}")

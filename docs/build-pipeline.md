@@ -208,7 +208,7 @@ Pre-built binaries are stored in OCI registries:
 | Schedule (cron) | Every 6 hours - nightly builds |
 | Push to master | Build and push with `pipeline-*` tag |
 | Pull Request | Build with `unstable-pr-*` tag |
-| Manual Dispatch | Allows overriding EDM4EIC, EICRECON, JUGGLER versions |
+| Manual Dispatch | Allows overriding EDM4EIC, EICRECON, EPIC versions (branch, tag or commit; used by both default and nightly builds) |
 
 ## Environment Matrix
 
