@@ -98,6 +98,9 @@ else
   echo "Error: check-buildcache failed" >&2
   exit 1
 fi
+## --downloads empties /var/cache/spack (source tarballs and buildcache blobs).
+## Intended: that cache mount is not persisted across CI runs (only /ccache is, on
+## GitHub Actions), and keeping all blobs would grow the builder's disk use.
 spack clean --downloads --stage
 ccache --show-stats
 ccache --zero-stats
@@ -227,6 +230,9 @@ else
   echo "Error: check-buildcache failed" >&2
   exit 1
 fi
+## --downloads empties /var/cache/spack (source tarballs and buildcache blobs).
+## Intended: that cache mount is not persisted across CI runs (only /ccache is, on
+## GitHub Actions), and keeping all blobs would grow the builder's disk use.
 spack clean --downloads --stage
 spack gc --yes-to-all go go-bootstrap rust rust-bootstrap py-setuptools-rust py-maturin
 ccache --show-stats
