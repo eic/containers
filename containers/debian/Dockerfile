@@ -1,6 +1,10 @@
 #syntax=docker/dockerfile:1.8
 #check=error=true
-ARG BASE_IMAGE="amd64/debian:stable-slim"
+## Build with scripts/build-base.sh, which passes the pinned versions from
+## debian.sh, cuda.sh, spack.sh, spack-packages.sh, key4hep-spack.sh and
+## eic-spack.sh. The defaults below only keep a direct `docker buildx build`
+## on the same Debian release; the Spack repository versions have no default.
+ARG BASE_IMAGE="debian:trixie-slim"
 ARG BUILD_IMAGE="debian_stable_base"
 
 # Minimal container based on Debian base systems for up-to-date packages.
@@ -178,7 +182,7 @@ EOF
 ## Setup spack
 ENV SPACK_ROOT=/opt/spack
 ARG SPACK_ORGREPO="spack/spack"
-ARG SPACK_VERSION="develop"
+ARG SPACK_VERSION=""
 ARG SPACK_SHA=""
 ENV SPACK_PYTHON=/usr/bin/python3
 ARG SPACK_CHERRYPICKS=""
@@ -188,6 +192,7 @@ ARG SPACK_CHERRYPICKS_FILES=""
 # so we git clone the default branch and checkout the specific commit
 RUN <<EOF
 set -e
+: "${SPACK_VERSION:?is not set; build with scripts/build-base.sh (version in spack.sh)}"
 git clone --filter=tree:0 https://github.com/${SPACK_ORGREPO}.git ${SPACK_ROOT}
 git -C ${SPACK_ROOT} checkout ${SPACK_SHA:-${SPACK_VERSION}}
 if [ -n "${SPACK_CHERRYPICKS}" ] ; then
@@ -221,7 +226,7 @@ SHELL ["docker-shell"]
 ## Setup spack-packages
 ENV SPACKPACKAGES_ROOT=/opt/spack-packages
 ARG SPACKPACKAGES_ORGREPO="spack/spack-packages"
-ARG SPACKPACKAGES_VERSION="develop"
+ARG SPACKPACKAGES_VERSION=""
 ARG SPACKPACKAGES_SHA=""
 ARG SPACKPACKAGES_CHERRYPICKS=""
 ARG SPACKPACKAGES_CHERRYPICKS_FILES=""
@@ -230,6 +235,7 @@ ARG SPACKPACKAGES_CHERRYPICKS_FILES=""
 # so we git clone the default branch and checkout the specific commit
 RUN <<EOF
 set -e
+: "${SPACKPACKAGES_VERSION:?is not set; build with scripts/build-base.sh (version in spack-packages.sh)}"
 git clone --filter=tree:0 https://github.com/${SPACKPACKAGES_ORGREPO}.git ${SPACKPACKAGES_ROOT}
 git -C ${SPACKPACKAGES_ROOT} checkout ${SPACKPACKAGES_SHA:-${SPACKPACKAGES_VERSION}}
 if [ -n "${SPACKPACKAGES_CHERRYPICKS}" ] ; then
@@ -357,10 +363,11 @@ EOF
 ## Setup key4hep-spack (no need for cherry-picks)
 ENV KEY4HEPSPACK_ROOT=${SPACKPACKAGES_ROOT}/repos/key4hep-spack
 ARG KEY4HEPSPACK_ORGREPO="key4hep/key4hep-spack"
-ARG KEY4HEPSPACK_VERSION="main"
+ARG KEY4HEPSPACK_VERSION=""
 ARG KEY4HEPSPACK_SHA=""
 RUN <<EOF
 set -e
+: "${KEY4HEPSPACK_VERSION:?is not set; build with scripts/build-base.sh (version in key4hep-spack.sh)}"
 git clone --filter=tree:0 https://github.com/${KEY4HEPSPACK_ORGREPO}.git ${KEY4HEPSPACK_ROOT}
 git -C ${KEY4HEPSPACK_ROOT} checkout ${KEY4HEPSPACK_SHA:-${KEY4HEPSPACK_VERSION}}
 spack repo add --scope spack "${KEY4HEPSPACK_ROOT}"
@@ -369,10 +376,11 @@ EOF
 ## Setup eic-spack (no need for cherry-picks)
 ENV EICSPACK_ROOT=${SPACKPACKAGES_ROOT}/repos/eic-spack
 ARG EICSPACK_ORGREPO="eic/eic-spack"
-ARG EICSPACK_VERSION="develop"
+ARG EICSPACK_VERSION=""
 ARG EICSPACK_SHA=""
 RUN <<EOF
 set -e
+: "${EICSPACK_VERSION:?is not set; build with scripts/build-base.sh (version in eic-spack.sh)}"
 git clone --filter=tree:0 https://github.com/${EICSPACK_ORGREPO}.git ${EICSPACK_ROOT}
 git -C ${EICSPACK_ROOT} checkout ${EICSPACK_SHA:-${EICSPACK_VERSION}}
 spack repo add --scope spack "${EICSPACK_ROOT}/spack_repo/eic"

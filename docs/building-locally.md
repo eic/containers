@@ -44,7 +44,8 @@ images (for example, `debian_stable_base:local` for both, or `cuda_devel:local` 
 `cuda_runtime:local` for CUDA builds) are available in the local Docker daemon. The script
 only uses local base images when both images exist locally at the requested tag; if they do,
 both are used directly with no registry prefix. If either image is missing, the script falls
-back to pulling both base images from `ghcr.io/eic/` with the `latest` tag.
+back to pulling both base images from `ghcr.io/eic/` with the `master` tag (published for
+`linux/amd64` only; for other platforms, build the base image locally first).
 
 ### Other environments
 
@@ -85,7 +86,7 @@ docker buildx build \
   --build-arg DOCKER_REGISTRY=ghcr.io/eic/ \
   --build-arg BUILDER_IMAGE=debian_stable_base \
   --build-arg RUNTIME_IMAGE=debian_stable_base \
-  --build-arg INTERNAL_TAG=latest \
+  --build-arg INTERNAL_TAG=master \
   --build-arg ENV=xl \
   --cache-from type=registry,ref=ghcr.io/eic/buildcache:eic_xl-default-master-amd64 \
   -t eic_xl:local \
@@ -171,7 +172,7 @@ bash scripts/build-eic.sh [options]
   --jobs N            Parallel Spack build jobs (default: nproc); passed as the JOBS
                       build secret, so changing it does not invalidate the layer cache
   --base-tag TAG      Tag of the locally built base image to use (default: local); if not found
-                      locally, ghcr.io/eic/:latest is used as fallback
+                      locally, ghcr.io/eic/:master is used as fallback
   --tag TAG           Output image tag (default: local)
 ```
 
@@ -200,7 +201,7 @@ directly, Dockerfile `ARG` defaults apply instead.
 | `DOCKER_REGISTRY` | Registry prefix for base images | empty (local) or `ghcr.io/eic/` (GHCR fallback) |
 | `BUILDER_IMAGE` | Builder base image name | `debian_stable_base` |
 | `RUNTIME_IMAGE` | Runtime base image name | `debian_stable_base` |
-| `INTERNAL_TAG` | Tag for base images | value of `--base-tag` (local) or `latest` (GHCR fallback) |
+| `INTERNAL_TAG` | Tag for base images | value of `--base-tag` (local) or `master` (GHCR fallback) |
 | `ENV` | Environment type | `xl` |
 | `EDM4EIC_SHA` | Custom edm4eic commit | |
 | `EICRECON_SHA` | Custom eicrecon commit | |
@@ -232,7 +233,7 @@ The buildcache is public, but if you encounter authentication issues:
 
 ```bash
 # Anonymous pull should work
-docker pull ghcr.io/eic/debian_stable_base:latest
+docker pull ghcr.io/eic/debian_stable_base:master
 
 # Or login (for push access)
 echo $GITHUB_TOKEN | docker login ghcr.io -u $GITHUB_USER --password-stdin

@@ -135,13 +135,15 @@ This is intentional because:
 
 ### Local Builds
 
-For local builds, see `docs/building-locally.md`. The recommended approach uses:
+For local builds, see `docs/building-locally.md`. Use the build scripts, which pass
+the pinned versions, build contexts and secrets that a bare `docker buildx build`
+would lack:
 ```bash
-docker buildx build --target <stage> -f containers/debian/Dockerfile .
-docker buildx build --target <stage> -f containers/eic/Dockerfile .
+bash scripts/build-base.sh                     # debian_stable_base:local (single-stage)
+bash scripts/build-eic.sh --env ci --target <stage>
 ```
 
-Common stages:
+Common stages for `--target` (EIC image only):
 - `builder_concretization_default` - Test concretization only
 - `final` - Complete build
 
