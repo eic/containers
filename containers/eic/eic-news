@@ -1,37 +1,56 @@
-#!/bin/bash
+#!/bin/sh
+## Print the EIC news and a random hint, for users who opted in by creating
+## ~/.eic-news; creating ~/.hushlogin disables it again.
+## - Run as a command: prints to stdout, always.
+## - Sourced from /etc/profile.d/z13_eic_news.sh (which sets _eic_news_sourced): prints
+##   to stderr, only when stdin and stderr are terminals, at most once an hour.
+## News and hints are refreshed in the background at most once a day.
+## POSIX sh, since the profile.d files are also sourced by sh; when sourced it must not
+## `exit` and must not leave variables behind, hence the _eic_news_ prefix and unset.
 
-news=$HOME/.eic-news
-hints=$HOME/.eic-hints
+_eic_news_file="$HOME/.eic-news"
+_eic_news_hints="$HOME/.eic-hints"
+_eic_news_stamp="${XDG_CACHE_HOME:-$HOME/.cache}/eic-news-shown"
 
-# run only if stdin and sterr, when not hushlogin, and when opt-in
-if [[ -t 0 && -t 2 && ! -f $HOME/.hushlogin && -f $news ]] ; then
-  # ensure hints file exists (atime or mtime not checked)
-  touch $hints
-
-  # check if interactive shell (sourced) or else (eic-news explicitly invoked)
-  if [[ $- == *i* ]] ; then
-    # when sourced: print news at most once an hour
-    if [[ -z $(find $news -atime +1) ]] ; then
-      cat $news
-      echo
-      cat $hints | shuf | head -n1
-      echo
-      echo 'More news with `eic-news`; you can disable `eic-news` by creating `$HOME/.hushlogin`'
+if [ -f "${_eic_news_file}" ] && [ ! -f "$HOME/.hushlogin" ]; then
+  _eic_news_show=""
+  if [ -z "${_eic_news_sourced:-}" ]; then
+    _eic_news_show=stdout
+  elif [ -t 0 ] && [ -t 2 ]; then
+    if [ ! -f "${_eic_news_stamp}" ] || [ -n "$(find "${_eic_news_stamp}" -mmin +60 2>/dev/null)" ]; then
+      _eic_news_show=stderr
     fi
-  else
-    # when invoked: print always
-    cat $news
-    echo
-    cat $hints | shuf | head -n1
   fi
 
-  # update news at most once a day
-  if [[ -z $(find $news -mtime +24) ]] ; then
-    (&>/dev/null curl --silent --connect-timeout 5 --location https://eic.github.io/motd/index.html --output $news &)
-  fi
+  if [ -n "${_eic_news_show}" ]; then
+    {
+      cat "${_eic_news_file}"
+      echo
+      [ -s "${_eic_news_hints}" ] && shuf -n 1 "${_eic_news_hints}"
+      if [ "${_eic_news_show}" = stderr ]; then
+        echo
+        # shellcheck disable=SC2016  # backticks and $HOME are meant literally
+        echo 'More news with `eic-news`; you can disable `eic-news` by creating `$HOME/.hushlogin`'
+      fi
+    } | if [ "${_eic_news_show}" = stderr ]; then cat >&2; else cat; fi
+    if [ "${_eic_news_show}" = stderr ]; then
+      mkdir -p "$(dirname "${_eic_news_stamp}")" 2>/dev/null && touch "${_eic_news_stamp}" 2>/dev/null
+    fi
 
-  # update hints at most once a day
-  if [[ -z $(find $hints -mtime +24) ]] ; then
-    (&>/dev/null curl --silent --connect-timeout 5 --location https://eic.github.io/motd/hints.html --output $hints &)
+    ## Refresh news and hints when missing or older than a day (-mtime +0: at least
+    ## 24 hours), in the background; download to a temporary file so that a failed
+    ## or partial download does not replace the current one.
+    for _eic_news_target in "${_eic_news_file}:index.html" "${_eic_news_hints}:hints.html"; do
+      _eic_news_path="${_eic_news_target%:*}"
+      if [ ! -f "${_eic_news_path}" ] || [ -n "$(find "${_eic_news_path}" -mtime +0 2>/dev/null)" ]; then
+        ## ( ... & ): detached, so an interactive shell prints no job notices.
+        ( ( curl --silent --fail --connect-timeout 5 --location \
+              "https://eic.github.io/motd/${_eic_news_target##*:}" \
+              --output "${_eic_news_path}.tmp.$$" \
+            && mv -f "${_eic_news_path}.tmp.$$" "${_eic_news_path}" \
+            || rm -f "${_eic_news_path}.tmp.$$" ) >/dev/null 2>&1 & )
+      fi
+    done
   fi
 fi
+unset _eic_news_file _eic_news_hints _eic_news_stamp _eic_news_show _eic_news_target _eic_news_path
