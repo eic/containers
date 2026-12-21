@@ -34,6 +34,8 @@ e1b25efbd1bd97ca796307e1e2c3aad3241f04f4
 da07d94984c78b85bd16e3d40b6f1dccf2cba228
 dddcae1cb27e10d63582831225e62dd8cac3e0fb
 41f83fc382a5d1d462b3a41d1a5897ef38fa414e
+8ac48a243e7bcfb5c419829f74e7147692ce7125
+d72f591ebce1596ff20ae0cb89f3e3bf33a5a8e9
 ef2f12ccc380be69b8533ae69a8d5a625ca72675
 ---
 ## Optional hash table with comma-separated file list
@@ -67,4 +69,6 @@ read -r -d '' SPACKPACKAGES_CHERRYPICKS_FILES <<- \
 ## da07d94984c78b85bd16e3d40b6f1dccf2cba228: rivet: add 4.1.3, 4.1.5
 ## dddcae1cb27e10d63582831225e62dd8cac3e0fb: py-uproot: add 5.7.8
 ## 41f83fc382a5d1d462b3a41d1a5897ef38fa414e: podio: Add version 1.10 with new variant and updated dependencies
+## 8ac48a243e7bcfb5c419829f74e7147692ce7125: dd4hep: add v1.39
+## d72f591ebce1596ff20ae0cb89f3e3bf33a5a8e9: dd4hep: add v1.39.1
 ## ef2f12ccc380be69b8533ae69a8d5a625ca72675: sherpa: add v3.0.4, v3.0.5; limit swig
