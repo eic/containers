@@ -1137,6 +1137,8 @@ jobs:
     - name: Download artifacts for pages
       uses: actions/download-artifact@v8
       with:
+        ## only the staging artifacts; the simulation files can be many GB with NEVENTS > 100
+        pattern: github-pages-staging-*
         path: artifacts/
     - name: Assemble site
       run: |
