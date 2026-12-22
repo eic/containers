@@ -17,6 +17,26 @@ on:
         required: false
         default: ''
         type: string
+      NEVENTS:
+        description: 'Number of events per npsim job (DIS jobs are capped at the events in the input file)'
+        required: false
+        default: 100
+        type: number
+      NEVENTS_DIS_MAX:
+        description: 'Optional cap on NEVENTS for the DIS npsim jobs (capybara needs ~21 MB of memory per DIS 18x275 event when comparing)'
+        required: false
+        default: ''
+        type: string
+      REFERENCE_BRANCH:
+        description: 'Branch whose artifacts (with the same NEVENTS) are the capybara reference; default: this branch'
+        required: false
+        default: ''
+        type: string
+      PR_NUMBER:
+        description: 'PR to post the capybara summary on; default: the open PR for this branch, if any'
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -31,6 +51,15 @@ env:
   ## note: nightly builds will always use the master/main branch
   EDM4EIC_VERSION: ${{ inputs.EDM4EIC_VERSION }}
   EICRECON_VERSION: ${{ inputs.EICRECON_VERSION }}
+
+  ## Number of events per npsim job; only workflow_dispatch can change it.
+  ## Any other value than 100 is appended as _n<NEVENTS> (and a DIS cap as
+  ## _dis<NEVENTS_DIS_MAX>) to the names of all simulation, reconstruction and
+  ## capybara artifacts, so that runs with different statistics are never used
+  ## as references for each other.
+  NEVENTS: ${{ inputs.NEVENTS || 100 }}
+  NEVENTS_DIS_MAX: ${{ inputs.NEVENTS_DIS_MAX }}
+  NEVENTS_SUFFIX: ${{ format('{0}{1}', inputs.NEVENTS && inputs.NEVENTS != 100 && format('_n{0}', inputs.NEVENTS) || '', inputs.NEVENTS_DIS_MAX && format('_dis{0}', inputs.NEVENTS_DIS_MAX) || '') }}
 
   ## Dockerhub registry
   DH_REGISTRY: docker.io
@@ -57,12 +86,53 @@ jobs:
     outputs:
       BUILDWEEK: ${{ steps.env.outputs.BUILDWEEK }}
       JOBS: ${{ steps.env.outputs.JOBS }}
+      NEVENTS_SUFFIX: ${{ steps.env.outputs.NEVENTS_SUFFIX }}
+      NEVENTS_LABEL: ${{ steps.env.outputs.NEVENTS_LABEL }}
+      PR_NUMBER: ${{ steps.env.outputs.PR_NUMBER }}
     steps:
       - name: Turn env into outputs
         id: env
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PR_NUMBER: ${{ github.event.pull_request.number }}
+          INPUT_PR_NUMBER: ${{ inputs.PR_NUMBER }}
+          REF_NAME: ${{ github.ref_name }}
+          REFERENCE_BRANCH: ${{ inputs.REFERENCE_BRANCH || github.ref_name }}
         run: |
           echo "BUILDWEEK=$(date +%Yw%V)" >> $GITHUB_OUTPUT
           echo "JOBS=${{ env.JOBS }}" >> $GITHUB_OUTPUT
+          if ! [[ "${NEVENTS}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::NEVENTS must be a positive integer, got '${NEVENTS}'"
+            exit 1
+          fi
+          NEVENTS_LABEL="${NEVENTS} events"
+          if [ -n "${NEVENTS_DIS_MAX}" ]; then
+            if ! [[ "${NEVENTS_DIS_MAX}" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::NEVENTS_DIS_MAX must be a positive integer, got '${NEVENTS_DIS_MAX}'"
+              exit 1
+            fi
+            NEVENTS_LABEL="${NEVENTS_LABEL}, DIS ≤ ${NEVENTS_DIS_MAX}"
+          fi
+          echo "NEVENTS_SUFFIX=${NEVENTS_SUFFIX}" >> $GITHUB_OUTPUT
+          echo "NEVENTS_LABEL=${NEVENTS_LABEL}" >> $GITHUB_OUTPUT
+          ## PR to report capybara results on: the triggering PR, or on
+          ## workflow_dispatch the PR_NUMBER input or the open PR for this branch
+          PR_NUMBER="${EVENT_PR_NUMBER}"
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            if [ -n "${INPUT_PR_NUMBER}" ]; then
+              if ! [[ "${INPUT_PR_NUMBER}" =~ ^[1-9][0-9]*$ ]]; then
+                echo "::error::PR_NUMBER must be a PR number, got '${INPUT_PR_NUMBER}'"
+                exit 1
+              fi
+              PR_NUMBER="${INPUT_PR_NUMBER}"
+            else
+              PR_NUMBER=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${REF_NAME}" \
+                --jq '.[0].number // empty') || PR_NUMBER=""
+            fi
+            echo "NEVENTS=${NEVENTS}, NEVENTS_DIS_MAX=${NEVENTS_DIS_MAX:-none}, reference branch: ${REFERENCE_BRANCH}, PR: ${PR_NUMBER:-none}"
+          fi
+          echo "PR_NUMBER=${PR_NUMBER}" >> $GITHUB_OUTPUT
 
   base:
     name: Build debian base images
@@ -485,25 +555,28 @@ jobs:
           --gun.particle "${{ matrix.particle }}-" \
           --gun.momentumMin "1*GeV" --gun.momentumMax "20*GeV" \
           --gun.distribution "uniform" \
-          -N 100 \
+          -N ${NEVENTS} \
           --outputConfig.useRNTuple true \
           --outputFile sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.rnt.root \
           -v WARNING
     - id: upload_new_artifact
       uses: actions/upload-artifact@v7
       with:
-        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
+        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.edm4hep.rnt.root
         path: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4hep.rnt.root
         if-no-files-found: error
     - name: Download previous artifact
       id: download_previous_artifact
       uses: dawidd6/action-download-artifact@v28
       with:
-        branch: ${{ github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
+        branch: ${{ inputs.REFERENCE_BRANCH || github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
         path: ref/
-        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
+        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.edm4hep.rnt.root
         workflow: ".github/workflows/build-push.yml"
-        workflow_conclusion: "success"
+        ## with NEVENTS != 100: the newest completed run that has this artifact,
+        ## since a long reference run may conclude with an unrelated failure
+        workflow_conclusion: ${{ env.NEVENTS_SUFFIX == '' && 'success' || 'completed' }}
+        search_artifacts: ${{ env.NEVENTS_SUFFIX != '' }}
         if_no_artifact_found: warn
     - name: Compare to previous artifacts
       shell: bash --login -eo pipefail {0}
@@ -535,7 +608,7 @@ jobs:
           > sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}/meta.json
     - uses: actions/upload-artifact@v7
       with:
-        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.capy
+        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.capy
         path: |
           .sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}
           sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}/
@@ -584,28 +657,44 @@ jobs:
         source /opt/detector/epic-main/bin/thisepic.sh
         did=epic:/EVGEN/DIS/pythia8.316-1.0/NC/noRad/ep/${{matrix.beam}}/q2_${{matrix.minq2}}to${{matrix.minq2}}0/pythia8.316-1.0_NC_noRad_ep_${{matrix.beam}}_q2_${{matrix.minq2}}to${{matrix.minq2}}0_run000.hepmc3.tree.root
         url=$(rucio replica list file --protocols root --pfns --rses isopenaccess $did | head -n 1)
+        if [ -n "${NEVENTS_DIS_MAX}" ] && [ "${NEVENTS_DIS_MAX}" -lt "${NEVENTS}" ]; then
+          NEVENTS=${NEVENTS_DIS_MAX}
+        fi
+        if [ "${NEVENTS}" -gt 100 ]; then
+          # cap at the number of events in the input file
+          nfile=$(root -l -b -q -e "auto f = TFile::Open(\"${url}\"); auto t = f ? f->Get<TTree>(\"hepmc3_tree\") : nullptr; std::cout << \"NENTRIES=\" << (t ? t->GetEntries() : -1) << std::endl;" 2>/dev/null \
+            | sed -n 's/^NENTRIES=//p' | tail -n 1) || true
+          echo "Input file has ${nfile:-unknown} events, requested ${NEVENTS}"
+          if [[ "${nfile}" =~ ^[1-9][0-9]*$ ]] && [ "${nfile}" -lt "${NEVENTS}" ]; then
+            echo "::warning::Capping NEVENTS at ${nfile} events in ${did}"
+            NEVENTS=${nfile}
+          fi
+        fi
         npsim \
           --numberOfThreads $(getconf _NPROCESSORS_ONLN) \
           --compactFile ${DETECTOR_PATH}/${{ matrix.detector_config }}.xml \
-          -N 100 --inputFiles ${url} --random.seed 1 --random.enableEventSeed \
+          -N ${NEVENTS} --inputFiles ${url} --random.seed 1 --random.enableEventSeed \
           --outputConfig.useRNTuple true \
           --outputFile sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.rnt.root \
           -v WARNING
     - id: upload_new_artifact
       uses: actions/upload-artifact@v7
       with:
-        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
+        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.edm4hep.rnt.root
         path: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4hep.rnt.root
         if-no-files-found: error
     - name: Download previous artifact
       id: download_previous_artifact
       uses: dawidd6/action-download-artifact@v28
       with:
-        branch: ${{ github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
+        branch: ${{ inputs.REFERENCE_BRANCH || github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
         path: ref/
-        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
+        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.edm4hep.rnt.root
         workflow: ".github/workflows/build-push.yml"
-        workflow_conclusion: "success"
+        ## with NEVENTS != 100: the newest completed run that has this artifact,
+        ## since a long reference run may conclude with an unrelated failure
+        workflow_conclusion: ${{ env.NEVENTS_SUFFIX == '' && 'success' || 'completed' }}
+        search_artifacts: ${{ env.NEVENTS_SUFFIX != '' }}
         if_no_artifact_found: warn
     - name: Compare to previous artifacts
       shell: bash --login -eo pipefail {0}
@@ -637,7 +726,7 @@ jobs:
           > sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}/meta.json
     - uses: actions/upload-artifact@v7
       with:
-        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.capy
+        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.capy
         path: |
           .sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}
           sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}/
@@ -666,7 +755,7 @@ jobs:
     steps:
     - uses: actions/download-artifact@v8
       with:
-        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
+        name: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.edm4hep.rnt.root
     - name: Run EICrecon
       shell: bash --login -eo pipefail {0}
       run: |
@@ -679,18 +768,21 @@ jobs:
     - id: upload_new_artifact
       uses: actions/upload-artifact@v7
       with:
-        name: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.rnt.root
+        name: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.edm4eic.rnt.root
         path: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}.edm4eic.rnt.root
         if-no-files-found: error
     - name: Download previous artifact
       id: download_previous_artifact
       uses: dawidd6/action-download-artifact@v28
       with:
-        branch: ${{ github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
+        branch: ${{ inputs.REFERENCE_BRANCH || github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
         path: ref/
-        name: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.rnt.root
+        name: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.edm4eic.rnt.root
         workflow: ".github/workflows/build-push.yml"
-        workflow_conclusion: "success"
+        ## with NEVENTS != 100: the newest completed run that has this artifact,
+        ## since a long reference run may conclude with an unrelated failure
+        workflow_conclusion: ${{ env.NEVENTS_SUFFIX == '' && 'success' || 'completed' }}
+        search_artifacts: ${{ env.NEVENTS_SUFFIX != '' }}
         if_no_artifact_found: warn
     - name: Compare to previous artifacts
       shell: bash --login -eo pipefail {0}
@@ -724,7 +816,7 @@ jobs:
           > rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}/meta.json
     - uses: actions/upload-artifact@v7
       with:
-        name: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}.capy
+        name: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.capy
         path: |
           .rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}
           rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}_${{ matrix.arch }}/
@@ -769,7 +861,7 @@ jobs:
     steps:
     - uses: actions/download-artifact@v8
       with:
-        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4hep.rnt.root
+        name: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.edm4hep.rnt.root
     - name: Run EICrecon
       shell: bash --login -eo pipefail {0}
       run: |
@@ -782,18 +874,21 @@ jobs:
     - id: upload_new_artifact
       uses: actions/upload-artifact@v7
       with:
-        name: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.rnt.root
+        name: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.edm4eic.rnt.root
         path: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}.edm4eic.rnt.root
         if-no-files-found: error
     - name: Download previous artifact
       id: download_previous_artifact
       uses: dawidd6/action-download-artifact@v28
       with:
-        branch: ${{ github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
+        branch: ${{ inputs.REFERENCE_BRANCH || github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
         path: ref/
-        name: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.edm4eic.rnt.root
+        name: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.edm4eic.rnt.root
         workflow: ".github/workflows/build-push.yml"
-        workflow_conclusion: "success"
+        ## with NEVENTS != 100: the newest completed run that has this artifact,
+        ## since a long reference run may conclude with an unrelated failure
+        workflow_conclusion: ${{ env.NEVENTS_SUFFIX == '' && 'success' || 'completed' }}
+        search_artifacts: ${{ env.NEVENTS_SUFFIX != '' }}
         if_no_artifact_found: warn
     - name: Compare to previous artifacts
       shell: bash --login -eo pipefail {0}
@@ -827,14 +922,14 @@ jobs:
           > rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}/meta.json
     - uses: actions/upload-artifact@v7
       with:
-        name: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}.capy
+        name: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}${{ env.NEVENTS_SUFFIX }}.capy
         path: |
           .rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}
           rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}_${{ matrix.arch }}/
         if-no-files-found: error
 
   npsim-dis-cross-arch:
-    needs: npsim-dis
+    needs: [env, npsim-dis]
     strategy:
       fail-fast: false
       matrix:
@@ -847,9 +942,10 @@ jobs:
       label: npsim DIS, ${{ matrix.beam }}, minQ2=${{ matrix.minq2 }}, ${{ matrix.detector_config }}
       stem: sim_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}
       extension: edm4hep.rnt.root
+      suffix: ${{ needs.env.outputs.NEVENTS_SUFFIX }}
 
   eicrecon-dis-cross-arch:
-    needs: eicrecon-dis
+    needs: [env, eicrecon-dis]
     strategy:
       fail-fast: false
       matrix:
@@ -862,9 +958,10 @@ jobs:
       label: eicrecon DIS, ${{ matrix.beam }}, minQ2=${{ matrix.minq2 }}, ${{ matrix.detector_config }}
       stem: rec_dis_${{ matrix.beam }}_minQ2=${{ matrix.minq2 }}_${{ matrix.detector_config }}
       extension: edm4eic.rnt.root
+      suffix: ${{ needs.env.outputs.NEVENTS_SUFFIX }}
 
   npsim-gun-cross-arch:
-    needs: npsim-gun
+    needs: [env, npsim-gun]
     strategy:
       fail-fast: false
       matrix:
@@ -876,9 +973,10 @@ jobs:
       label: npsim gun, ${{ matrix.particle }}, ${{ matrix.detector_config }}
       stem: sim_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}
       extension: edm4hep.rnt.root
+      suffix: ${{ needs.env.outputs.NEVENTS_SUFFIX }}
 
   eicrecon-gun-cross-arch:
-    needs: eicrecon-gun
+    needs: [env, eicrecon-gun]
     strategy:
       fail-fast: false
       matrix:
@@ -890,16 +988,20 @@ jobs:
       label: eicrecon gun, ${{ matrix.particle }}, ${{ matrix.detector_config }}
       stem: rec_${{ matrix.particle }}_1GeV_20GeV_${{ matrix.detector_config }}
       extension: edm4eic.rnt.root
+      suffix: ${{ needs.env.outputs.NEVENTS_SUFFIX }}
 
   merge-capybara:
     name: Merge capybara reports
     runs-on: ubuntu-latest
     needs: [npsim-gun, npsim-gun-cross-arch, npsim-dis, npsim-dis-cross-arch, eicrecon-gun, eicrecon-gun-cross-arch, eicrecon-dis, eicrecon-dis-cross-arch]
+    outputs:
+      artifact-url: ${{ steps.merge.outputs.artifact-url }}
     steps:
-    - uses: actions/upload-artifact/merge@v7
+    - id: merge
+      uses: actions/upload-artifact/merge@v7
       with:
-        name: capybara-report
-        pattern: "*.capy"
+        name: capybara-report${{ env.NEVENTS_SUFFIX }}
+        pattern: "*${{ env.NEVENTS_SUFFIX }}.capy"
         delete-merged: true
 
   list-open-prs:
@@ -912,6 +1014,7 @@ jobs:
   get-docs-from-open-prs:
     runs-on: ubuntu-latest
     needs:
+    - env
     - list-open-prs
     - merge-capybara
     if: always() && !cancelled()
@@ -923,20 +1026,42 @@ jobs:
     - name: Download capybara artifact (other PRs)
       id: download_capybara
       uses: dawidd6/action-download-artifact@v28
-      if: github.event.pull_request.number != matrix.pr
+      if: needs.env.outputs.PR_NUMBER != matrix.pr || needs.env.outputs.NEVENTS_SUFFIX != ''
       with:
         commit: ${{ matrix.head_sha }}
         path: publishing_docs/pr/${{ matrix.pr }}/capybara/
         name: capybara-report
         workflow: ".github/workflows/build-push.yml"
         workflow_conclusion: "completed"
+        ## skip runs without this artifact, e.g. workflow_dispatch runs with NEVENTS != 100
+        search_artifacts: true
         if_no_artifact_found: ignore
     - name: Download capybara artifact (this PR)
       uses: actions/download-artifact@v8
-      if: github.event.pull_request.number == matrix.pr
+      if: needs.env.outputs.PR_NUMBER == matrix.pr && needs.env.outputs.NEVENTS_SUFFIX == ''
       with:
         name: capybara-report
         path: publishing_docs/pr/${{ matrix.pr }}/capybara/
+    ## Reports of workflow_dispatch runs with NEVENTS != 100 are published
+    ## under pr/<pr>/capybara-report<NEVENTS_SUFFIX>/, next to pr/<pr>/capybara/
+    - name: Download capybara artifacts with NEVENTS != 100 (other runs)
+      uses: dawidd6/action-download-artifact@v28
+      if: needs.env.outputs.PR_NUMBER != matrix.pr || needs.env.outputs.NEVENTS_SUFFIX == ''
+      with:
+        commit: ${{ matrix.head_sha }}
+        path: publishing_docs/pr/${{ matrix.pr }}/
+        name: ^capybara-report_(n[0-9]+|n[0-9]+_dis[0-9]+|dis[0-9]+)$
+        name_is_regexp: true
+        workflow: ".github/workflows/build-push.yml"
+        workflow_conclusion: "completed"
+        search_artifacts: true
+        if_no_artifact_found: ignore
+    - name: Download capybara artifact with NEVENTS != 100 (this run)
+      uses: actions/download-artifact@v8
+      if: needs.env.outputs.PR_NUMBER == matrix.pr && needs.env.outputs.NEVENTS_SUFFIX != ''
+      with:
+        name: capybara-report${{ needs.env.outputs.NEVENTS_SUFFIX }}
+        path: publishing_docs/pr/${{ matrix.pr }}/capybara-report${{ needs.env.outputs.NEVENTS_SUFFIX }}/
     - uses: actions/upload-artifact@v7
       with:
         name: github-pages-staging-pr-${{ matrix.pr }}
@@ -998,14 +1123,22 @@ jobs:
   build-artifacts-page:
     runs-on: ubuntu-latest
     needs:
+    - env
+    - merge-capybara
     - get-docs-from-open-prs
     - get-docs-from-main
     if: always() && !cancelled() && !failure()
+    env:
+      PR_NUMBER: ${{ needs.env.outputs.PR_NUMBER }}
+      ## pr/<pr>/capybara/ for 100 events, pr/<pr>/capybara-report<NEVENTS_SUFFIX>/ otherwise
+      CAPY_SUBDIR: ${{ needs.env.outputs.NEVENTS_SUFFIX != '' && format('capybara-report{0}', needs.env.outputs.NEVENTS_SUFFIX) || 'capybara' }}
     steps:
     - uses: actions/checkout@v7
     - name: Download artifacts for pages
       uses: actions/download-artifact@v8
       with:
+        ## only the staging artifacts; the simulation files can be many GB with NEVENTS > 100
+        pattern: github-pages-staging-*
         path: artifacts/
     - name: Assemble site
       run: |
@@ -1027,15 +1160,30 @@ jobs:
         path: publishing_docs/
         retention-days: 7
     - name: Populate capybara summary
-      if: ${{ github.event_name == 'pull_request' }}
+      if: ${{ needs.env.outputs.PR_NUMBER != '' }}
+      env:
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        REFERENCE_BRANCH: ${{ inputs.REFERENCE_BRANCH || github.base_ref || github.ref_name }}
+        NEVENTS_LABEL: ${{ needs.env.outputs.NEVENTS_LABEL }}
+        REPORT_URL: ${{ needs.merge-capybara.outputs.artifact-url }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
-        echo "### Capybara summary for PR ${{ github.event.pull_request.number }}" \
-          >> capybara_${{ github.event.pull_request.number }}.md
-        CAPY_DIR="publishing_docs/pr/${{ github.event.pull_request.number }}/capybara"
+        if [ -z "${NEVENTS_SUFFIX}" ]; then
+          echo "### Capybara summary for PR ${PR_NUMBER}" \
+            >> capybara_${PR_NUMBER}.md
+        else
+          ## must not contain "Capybara summary for PR", which identifies the 100-event comment
+          echo "### Capybara summary (${NEVENTS_LABEL}, reference: ${REFERENCE_BRANCH}) on PR ${PR_NUMBER}" \
+            >> capybara_${PR_NUMBER}.md
+          echo "workflow_dispatch [run](${RUN_URL}) with NEVENTS=${NEVENTS}, NEVENTS_DIS_MAX=${NEVENTS_DIS_MAX:-none} (DIS samples also capped at the events in the input file), compared to the newest completed run on \`${REFERENCE_BRANCH}\` with the same NEVENTS. Full report: [capybara-report${NEVENTS_SUFFIX}](${REPORT_URL})." \
+            >> capybara_${PR_NUMBER}.md
+          echo >> capybara_${PR_NUMBER}.md
+        fi
+        CAPY_DIR="publishing_docs/pr/${PR_NUMBER}/${CAPY_SUBDIR}"
         if [ -d "$CAPY_DIR" ]; then
           while IFS= read -r dir; do
             name=$(basename "$dir")
-            line="- [${name}](https://eic.github.io/containers/pr/${{ github.event.pull_request.number }}/capybara/${name}/index.html)"
+            line="- [${name}](https://eic.github.io/containers/pr/${PR_NUMBER}/${CAPY_SUBDIR}/${name}/index.html)"
             count=$(grep -cE "p(_KS)? = " "${dir}/capybara.log" 2>/dev/null) || count=0
             if [ -f "${dir}/no_reference" ]; then
               line="${line} (no reference)"
@@ -1050,22 +1198,23 @@ jobs:
             fi
             echo "$line"
           done < <(find "$CAPY_DIR" -mindepth 1 -maxdepth 1 -type d | sort) \
-            >> capybara_${{ github.event.pull_request.number }}.md
+            >> capybara_${PR_NUMBER}.md
         fi
-        echo "<sup><sub>Last updated $(TZ=America/New_York date -Iminutes) ${{ github.event.pull_request.head.sha }}</sub></sup>" \
-          >> capybara_${{ github.event.pull_request.number }}.md
+        echo "<sup><sub>Last updated $(TZ=America/New_York date -Iminutes) ${HEAD_SHA}</sub></sup>" \
+          >> capybara_${PR_NUMBER}.md
     - name: Create capybara step summary
-      if: ${{ github.event_name == 'pull_request' }}
-      run: cat capybara_${{ github.event.pull_request.number }}.md >> $GITHUB_STEP_SUMMARY
+      if: ${{ needs.env.outputs.PR_NUMBER != '' }}
+      run: cat capybara_${PR_NUMBER}.md >> $GITHUB_STEP_SUMMARY
     - name: Upload capybara summary
-      if: ${{ github.event_name == 'pull_request' }}
+      if: ${{ needs.env.outputs.PR_NUMBER != '' }}
       uses: actions/upload-artifact@v7
       with:
-        name: capybara_${{ github.event.pull_request.number }}.md
-        path: capybara_${{ github.event.pull_request.number }}.md
+        name: capybara_${{ env.PR_NUMBER }}.md
+        path: capybara_${{ env.PR_NUMBER }}.md
 
   deploy-artifacts-page:
     needs:
+    - env
     - build-artifacts-page
     if: always() && !cancelled() && !failure()
     concurrency:
@@ -1085,23 +1234,24 @@ jobs:
       continue-on-error: true
       uses: actions/deploy-pages@v5
     - name: Find capybara comment
-      if: ${{ github.event_name == 'pull_request' }}
+      if: ${{ needs.env.outputs.PR_NUMBER != '' }}
       id: find_comment
       uses: peter-evans/find-comment@v4
       with:
-        issue-number: ${{ github.event.pull_request.number }}
+        issue-number: ${{ needs.env.outputs.PR_NUMBER }}
         comment-author: 'github-actions[bot]'
-        body-includes: Capybara summary
+        ## one comment for 100 events, one per NEVENTS and reference branch otherwise
+        body-includes: "${{ needs.env.outputs.NEVENTS_SUFFIX == '' && 'Capybara summary for PR' || format('Capybara summary ({0}, reference: {1})', needs.env.outputs.NEVENTS_LABEL, inputs.REFERENCE_BRANCH || github.ref_name) }}"
     - name: Fetch capybara summary
-      if: ${{ github.event_name == 'pull_request' }}
+      if: ${{ needs.env.outputs.PR_NUMBER != '' }}
       uses: actions/download-artifact@v8
       with:
-        name: capybara_${{ github.event.pull_request.number }}.md
+        name: capybara_${{ needs.env.outputs.PR_NUMBER }}.md
     - name: Create or update capybara comment
-      if: ${{ github.event_name == 'pull_request' }}
+      if: ${{ needs.env.outputs.PR_NUMBER != '' }}
       uses: peter-evans/create-or-update-comment@v5
       with:
         comment-id: ${{ steps.find_comment.outputs.comment-id }}
-        issue-number: ${{ github.event.pull_request.number }}
-        body-file: capybara_${{ github.event.pull_request.number }}.md
+        issue-number: ${{ needs.env.outputs.PR_NUMBER }}
+        body-file: capybara_${{ needs.env.outputs.PR_NUMBER }}.md
         edit-mode: replace
