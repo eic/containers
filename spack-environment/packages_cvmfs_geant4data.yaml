@@ -16,6 +16,8 @@ packages:
   g4emlow:
     buildable: False
     externals:
+    - spec: g4emlow@9.0
+      prefix: /cvmfs/geant4.cern.ch
     - spec: g4emlow@8.8
       prefix: /cvmfs/geant4.cern.ch
     - spec: g4emlow@8.7
@@ -68,6 +70,8 @@ packages:
   g4radioactivedecay:
     buildable: False
     externals:
+    - spec: g4radioactivedecay@6.1.4
+      prefix: /cvmfs/geant4.cern.ch
     - spec: g4radioactivedecay@6.1.2
       prefix: /cvmfs/geant4.cern.ch
   g4realsurface:
