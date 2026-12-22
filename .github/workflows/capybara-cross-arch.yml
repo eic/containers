@@ -13,6 +13,10 @@ name: Capybara Cross-Architecture Comparison (Reusable)
 ##   artifact name  <stem>_<arch>.<extension>     e.g. sim_pi_..._amd64.edm4hep.root
 ##   file inside it <stem>.<extension>            e.g. sim_pi_....edm4hep.root
 ##   report         <stem>_amd64_vs_arm64{,.capy}
+## with an optional <suffix> (e.g. _n1000 for workflow_dispatch runs with
+## NEVENTS != 100) before the extension of the artifact names only:
+##   artifact name  <stem>_<arch><suffix>.<extension>
+##   report         <stem>_amd64_vs_arm64<suffix>.capy
 
 on:
   workflow_call:
@@ -29,6 +33,11 @@ on:
         description: 'File extension, e.g. edm4hep.root or edm4eic.root'
         required: true
         type: string
+      suffix:
+        description: 'Artifact name suffix before the extension, e.g. _n1000'
+        required: false
+        default: ''
+        type: string
 
 jobs:
   compare:
@@ -43,12 +52,12 @@ jobs:
     - name: Download amd64 artifact
       uses: actions/download-artifact@v8
       with:
-        name: ${{ inputs.stem }}_amd64.${{ inputs.extension }}
+        name: ${{ inputs.stem }}_amd64${{ inputs.suffix }}.${{ inputs.extension }}
         path: amd64/
     - name: Download arm64 artifact
       uses: actions/download-artifact@v8
       with:
-        name: ${{ inputs.stem }}_arm64.${{ inputs.extension }}
+        name: ${{ inputs.stem }}_arm64${{ inputs.suffix }}.${{ inputs.extension }}
         path: arm64/
     - name: Compare amd64 vs arm64 artifacts
       shell: bash --login -eo pipefail {0}
@@ -62,7 +71,7 @@ jobs:
         touch ".${{ inputs.stem }}_amd64_vs_arm64"
     - uses: actions/upload-artifact@v7
       with:
-        name: ${{ inputs.stem }}_amd64_vs_arm64.capy
+        name: ${{ inputs.stem }}_amd64_vs_arm64${{ inputs.suffix }}.capy
         path: |
           .${{ inputs.stem }}_amd64_vs_arm64
           ${{ inputs.stem }}_amd64_vs_arm64/
