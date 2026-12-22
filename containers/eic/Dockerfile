@@ -408,12 +408,21 @@ ARG BENCHMARK_DET_SHA=""
 ARG BENCHMARK_PHY_SHA=""
 ARG BENCHMARK_GEN_SHA=""
 RUN <<EOF
-git clone https://github.com/eic/detector_benchmarks.git /opt/benchmarks/detector_benchmarks
-git -C /opt/benchmarks/detector_benchmarks checkout ${BENCHMARK_DET_SHA:-master}
-git clone https://github.com/eic/physics_benchmarks.git /opt/benchmarks/physics_benchmarks
-git -C /opt/benchmarks/physics_benchmarks checkout ${BENCHMARK_PHY_SHA:-master}
-git clone https://github.com/eic/generator_benchmarks.git /opt/benchmarks/generator_benchmarks
-git -C /opt/benchmarks/generator_benchmarks checkout ${BENCHMARK_GEN_SHA:-main}
+set -e
+## Shallow fetch of one commit or branch: full history is not needed in the image
+mkdir -p /opt/benchmarks/detector_benchmarks /opt/benchmarks/physics_benchmarks /opt/benchmarks/generator_benchmarks
+git -C /opt/benchmarks/detector_benchmarks init --quiet
+git -C /opt/benchmarks/detector_benchmarks remote add origin https://github.com/eic/detector_benchmarks.git
+git -C /opt/benchmarks/detector_benchmarks fetch --depth 1 origin ${BENCHMARK_DET_SHA:-master}
+git -C /opt/benchmarks/detector_benchmarks checkout --quiet FETCH_HEAD
+git -C /opt/benchmarks/physics_benchmarks init --quiet
+git -C /opt/benchmarks/physics_benchmarks remote add origin https://github.com/eic/physics_benchmarks.git
+git -C /opt/benchmarks/physics_benchmarks fetch --depth 1 origin ${BENCHMARK_PHY_SHA:-master}
+git -C /opt/benchmarks/physics_benchmarks checkout --quiet FETCH_HEAD
+git -C /opt/benchmarks/generator_benchmarks init --quiet
+git -C /opt/benchmarks/generator_benchmarks remote add origin https://github.com/eic/generator_benchmarks.git
+git -C /opt/benchmarks/generator_benchmarks fetch --depth 1 origin ${BENCHMARK_GEN_SHA:-main}
+git -C /opt/benchmarks/generator_benchmarks checkout --quiet FETCH_HEAD
 EOF
 
 ## Place cvmfs catalogs
