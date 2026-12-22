@@ -154,13 +154,14 @@ The npsim jobs simulate 100 events per sample, and every capybara report compare
 | Input | Default | Effect |
 |---|---|---|
 | `NEVENTS` | `100` | Events per npsim job. DIS jobs are capped at the number of events in their input file. eicrecon always processes the whole simulation file. |
+| `NEVENTS_DIS_MAX` | none | Optional lower event count for the DIS npsim jobs only (see memory below). |
 | `REFERENCE_BRANCH` | the dispatched branch | Branch whose artifacts are the capybara reference. |
 | `PR_NUMBER` | the open PR for the dispatched branch | PR that gets the capybara summary comment. |
 
-With `NEVENTS` other than 100, `_n<NEVENTS>` is appended to the name of every simulation, reconstruction and `.capy` artifact, and to the merged `capybara-report`. As a result:
+With `NEVENTS` other than 100, `_n<NEVENTS>` (and with `NEVENTS_DIS_MAX`, `_dis<NEVENTS_DIS_MAX>`) is appended to the name of every simulation, reconstruction and `.capy` artifact, and to the merged `capybara-report`. As a result:
 - 100-event runs and high-statistics runs are never used as references for each other.
 - The reference is the newest *completed* run on `REFERENCE_BRANCH` that has the artifact with the same `NEVENTS`. The run doesn't need to have succeeded overall.
-- The report is published at `pr/<pr>/capybara-report_n<NEVENTS>/`, next to the 100-event report at `pr/<pr>/capybara/`. It is posted as a separate comment, headed `Capybara summary (<NEVENTS> events, reference: <branch>)`, which 100-event runs don't overwrite. Later runs of this workflow republish it while the PR head commit is unchanged. Runs of workflow versions without this change (e.g. on `master`) deploy GitHub Pages without it, so the comment also links the merged report artifact.
+- The report is published at `pr/<pr>/capybara-report_n<NEVENTS>[_dis<NEVENTS_DIS_MAX>]/`, next to the 100-event report at `pr/<pr>/capybara/`. It is posted as a separate comment, headed `Capybara summary (<NEVENTS> events[, DIS ≤ <NEVENTS_DIS_MAX>], reference: <branch>)`, which 100-event runs don't overwrite. Later runs of this workflow republish it while the PR head commit is unchanged. Runs of workflow versions without this change (e.g. on `master`) deploy GitHub Pages without it, so the comment also links the merged report artifact.
 
 To compare a change against `master` at higher statistics:
 
@@ -179,7 +180,9 @@ gh api -X POST repos/eic/containers/actions/workflows/build-push.yml/dispatches 
   -f ref=<pr-branch> -f 'inputs[NEVENTS]=<N>' -f 'inputs[REFERENCE_BRANCH]=<reference-branch>'
 ```
 
-Jobs have the default 360-minute timeout. At 100 events, the slowest jobs (DIS 18x275, minQ2=100) take about 5 minutes for npsim, 2 minutes for eicrecon, and 7–19 minutes for the capybara comparisons. Scale N accordingly.
+Limits on GitHub-hosted runners (360-minute job timeout, 16 GB of memory):
+- Time: DIS 18x275 minQ2=100 takes about 2.4 s/event in npsim and 0.8 s/event in eicrecon (amd64). The capybara comparison takes about 7–19 minutes at 100 events and grows roughly linearly with N.
+- Memory: capybara loads whole collections. Comparing two DIS 18x275 minQ2=100 sim files of 500 events peaks at about 10.4 GB, or ~21 MB per event. Larger DIS samples get OOM-killed (exit code 137). The gun samples are about 9× smaller. Use e.g. `NEVENTS=2000` with `NEVENTS_DIS_MAX=500`.
 
 GitLab CI (`.gitlab-ci.yml`) doesn't run these simulation jobs, so it has no equivalent.
 
