@@ -65,6 +65,7 @@ spack:
   - libtool
   - lzo
   - madx
+  - milou
   - mosquitto
   - multitime
   - nano

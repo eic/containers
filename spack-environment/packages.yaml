@@ -384,6 +384,9 @@ packages:
     require:
     - '@23.3.6'
     - +glx +llvm +opengl +opengles +osmesa
+  milou:
+    require:
+    - '@2022-06-29'
   mosquitto:
     require:
     - '@2.0.18:'
