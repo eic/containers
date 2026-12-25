@@ -687,6 +687,15 @@ packages:
   rucio-eic-mcp-server:
     require:
     - '@0.2.0:'
+  sartre:
+    require:
+    - +tables
+  sartre-tables:
+    require:
+    - '@2026.10.21'
+    # p and Au, bSat and bNonSat, phi and J/psi, parameter set KMW (105 MB),
+    # which are the tables that the generator benchmarks use
+    - tables:=default ~upc
   sherpa:
     require:
     - '@3.0.5'
