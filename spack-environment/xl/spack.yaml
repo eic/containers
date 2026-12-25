@@ -25,6 +25,7 @@ spack:
   - dawn
   - dawncut
   - dd4hep
+  - djangoh
   - doxygen
   - dusk
   - east
