@@ -113,6 +113,9 @@ specs:
 - Jupyter notebook ecosystem
 - Additional Monte Carlo generators
 
+BeAGLE is in the `linux/amd64` image only, and runs with a FLUKA that the
+user mounts into the container: see [BeAGLE and FLUKA](beagle-fluka.md).
+
 ### EPIC Subenvironment
 
 Both CI and XL have an `epic/` subdirectory with the EPIC detector packages:
