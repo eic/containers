@@ -7,3 +7,4 @@
 * **Building**
   * [Building Locally](building-locally.md)
   * [Spack Environment](spack-environment.md)
+  * [BeAGLE and FLUKA](beagle-fluka.md)
