@@ -139,6 +139,9 @@ packages:
     - cxxstd=23
     - +ddg4 +ddcad +edm4hep +g4hepem +hepmc3 +xercesc
     - any_of: [+ddeve +utilityapps, -ddeve -utilityapps] # FIXME ^root +x +opengl when +utilityapps
+  djangoh:
+    require:
+    - '@4.6.22'
   doxygen:
     require:
     - +graphviz
