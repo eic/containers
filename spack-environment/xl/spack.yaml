@@ -5,7 +5,14 @@ spack:
   - ../packages.yaml
   - ../packages_root_with_opengl.yaml
   - ../view.yaml
+  definitions:
+  # FLUKA, which beagle runs with, exists for x86_64 only
+  - x86_64_only: []
+  - x86_64_only:
+    - beagle
+    when: arch.satisfies('target=x86_64:')
   specs:
+  - $x86_64_only
   - acts
   - actsvg
   - afterburner
