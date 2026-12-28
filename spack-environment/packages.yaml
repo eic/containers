@@ -354,6 +354,9 @@ packages:
   lapack:
     require:
     - openblas
+  lccontent:
+    require:
+    - '@5.1.1'
   lcov:
     require:
     - '@1.16:'

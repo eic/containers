@@ -67,6 +67,7 @@ spack:
   - just
   - kfparticle
   - lager
+  - lccontent
   - lcov
   - lhapdf
   - lhapdfsets
