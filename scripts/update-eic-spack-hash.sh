@@ -150,7 +150,11 @@ fi
 
 # Pull request --------------------------------------------------------------
 if [ -n "${pr}" ]; then
-  gh pr edit "${pr}" --title "${title}" --body "${body}"
+  # REST rather than `gh pr edit`: the latter also queries the PR's review
+  # requests over GraphQL and fails when the token cannot read a requested
+  # reviewer (e.g. a team), after the branch has already been pushed.
+  gh api --method PATCH "repos/{owner}/{repo}/pulls/${pr}" \
+    -f title="${title}" -f body="${body}" --silent
   echo "Updated PR #${pr}"
 else
   gh pr create --base "${BASE_BRANCH}" --head "${BRANCH}" \

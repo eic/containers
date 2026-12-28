@@ -279,6 +279,22 @@ spack config --scope user add "config:source_cache:/var/cache/spack"
 spack config --scope user add "config:install_tree:root:/opt/software"
 spack config --scope user add "config:ccache:true"
 spack config blame config
+# Register LLVM from its versioned directory first, so the llvm external gets
+# prefix /usr/lib/llvm-NN instead of /usr.  Debian keeps each LLVM under
+# /usr/lib/llvm-NN and only links clang-NN into /usr/bin, so with prefix /usr
+# the external's llvm-config, headers (/usr/lib/llvm-NN/include) and CMake
+# config are only found if they happen to be the distribution default, and
+# Spack drops /usr from CMAKE_PREFIX_PATH as a system path.  The bare compiler
+# find below then only adds what is not yet registered (e.g. gcc).
+llvm_bin_dirs=()
+for d in /usr/lib/llvm-*/bin; do
+  if [ -x "${d}/clang" ]; then
+    llvm_bin_dirs+=("${d}")
+  fi
+done
+if [ ${#llvm_bin_dirs[@]} -gt 0 ]; then
+  spack compiler find --scope spack "${llvm_bin_dirs[@]}"
+fi
 spack compiler find --scope spack
 # Ensure GCC externals have LTO‑safe binutils configured.
 #
@@ -312,9 +328,11 @@ spack bootstrap now
 EOF
 
 ## Find external packages (if not already found as compilers)
+## Note: llvm is not searched here: it is registered by spack compiler find
+## above, and spack external find would add a duplicate llvm external with
+## prefix /usr (and without the +python targets=all added above).
 RUN <<EOF
 set -e
-spack external find --scope spack llvm
 spack external find --scope spack --not-buildable gcc
 spack external find --scope spack --not-buildable --path /usr/local/cuda/bin cuda
 # Clang 20+ is not in CUDA's supported compiler list; amend the external spec so that

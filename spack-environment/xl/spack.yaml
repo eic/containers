@@ -5,7 +5,14 @@ spack:
   - ../packages.yaml
   - ../packages_root_with_opengl.yaml
   - ../view.yaml
+  definitions:
+  # FLUKA, which beagle runs with, exists for x86_64 only
+  - x86_64_only: []
+  - x86_64_only:
+    - beagle
+    when: arch.satisfies('target=x86_64:')
   specs:
+  - $x86_64_only
   - acts
   - actsvg
   - afterburner
@@ -25,6 +32,7 @@ spack:
   - dawn
   - dawncut
   - dd4hep
+  - djangoh
   - doxygen
   - dusk
   - east
@@ -57,6 +65,7 @@ spack:
   - iwyu
   - jana2
   - just
+  - kfparticle
   - lager
   - lcov
   - lhapdf
@@ -64,6 +73,7 @@ spack:
   - libtool
   - lzo
   - madx
+  - milou
   - mosquitto
   - multitime
   - nano
@@ -71,7 +81,6 @@ spack:
   - nopayloadclient
   - npsim
   - ollama
-  - online-distribution
   - onnx
   - opencascade
   - opencode
@@ -84,11 +93,14 @@ spack:
   - prmon
   - professor
   - pyrobird
+  - pythia6-eic
   - pythia8
   - py-awkward
   - py-bokeh
   - py-boost-histogram
   - py-boto3
+  # TODO: enable py-catboost once the spack package is available upstream
+  # - py-catboost
   - py-dask
   - py-dask-histogram
   - py-deepdiff
@@ -117,8 +129,10 @@ spack:
   - py-pip
   - py-pre-commit
   - py-pycairo
+  - py-pyhepmc
   - py-pyyaml
   - py-rucio-clients
+  - py-scikit-learn
   - py-scipy
   - py-seaborn
   - py-snakemake-executor-plugin-slurm
@@ -135,7 +149,7 @@ spack:
   - rivet
   - root
   - rucio-eic-mcp-server
-  - timeframebuilder
+  - sartre
   - sherpa
   - simsipm
   - slurm sysconfdir=/etc/slurm
@@ -143,6 +157,7 @@ spack:
   - spdlog
   - stow
   - strace
+  - timeframebuilder
   - uproot-mcp-server
   - valgrind
   - xeyes

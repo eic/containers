@@ -5,7 +5,7 @@ SPACK_ORGREPO="spack/spack"
 
 ## Spack github version, e.g. v0.18.1 or commit hash
 ## note: nightly builds will use e.g. releases/v1.0
-SPACK_VERSION="v1.2.2"
+SPACK_VERSION="v1.2.3"
 
 ## Space-separated list of spack cherry-picks
 read -r -d '' SPACK_CHERRYPICKS <<- \
@@ -13,6 +13,7 @@ read -r -d '' SPACK_CHERRYPICKS <<- \
 292b0dcaba3b2a5e3f9668d205d39fee2c715721
 678e506a95b319c573ba7e84703b06d7275ab80e
 0971885764f8d75ff838b4ab45f692a762888821
+18ad188a53b1b87dda77134d4392c4e0bb86de01
 ---
 ## Optional hash table with comma-separated file list
 read -r -d '' SPACK_CHERRYPICKS_FILES <<- \
@@ -23,3 +24,4 @@ read -r -d '' SPACK_CHERRYPICKS_FILES <<- \
 ## 292b0dcaba3b2a5e3f9668d205d39fee2c715721: fix: write created time field with OCI buildcache config
 ## 678e506a95b319c573ba7e84703b06d7275ab80e: fix: don't map prefix to view root for pkgs excluded from view
 ## 0971885764f8d75ff838b4ab45f692a762888821: lock.py: fall back to read-only open on EROFS
+## 18ad188a53b1b87dda77134d4392c4e0bb86de01: solver: allow reusing specs when the compiler is requested via a virtual

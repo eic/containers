@@ -33,8 +33,8 @@ packages:
     - cxxstd=17
   acts:
     require:
-    - '@47.7.0'
-    - cxxstd=20 +dd4hep +edm4hep +examples +fatras +geant4 +json +onnx +podio +python +svg +root +pr4496 +pr4502 +pr4620
+    - '@48.5.0'
+    - cxxstd=23 +dd4hep +edm4hep +examples +fatras +geant4 +json +onnx +podio +python +svg +root +pr4496 +pr4502 +pr4620
     # ACTS requires same compiler as DD4hep since compiler options are reused
     - spec: '%gcc'
       when: '^dd4hep %gcc'
@@ -53,7 +53,7 @@ packages:
     - +root +zlib
   algorithms:
     require:
-    - '@2.0.0'
+    - '@2.2.0'
   arrow:
     require:
     - '@22:'
@@ -70,7 +70,7 @@ packages:
     - +atomic +chrono +context +date_time +exception +fiber +filesystem +graph
     - +iostreams +locale +log +math +program_options +python +random +regex
     - +serialization +system +test +thread +timer +wave
-    - cxxstd=20
+    - cxxstd=23
   c:
     prefer:
     - gcc
@@ -87,11 +87,13 @@ packages:
     - +fc+ft+X+pdf+gobject build_system=meson
   catch2:
     require:
-    - '@3.4.0:'
+    - '@3.5.0:'
+    - cxxstd=23
     - -ipo
   celeritas:
     require:
     - '@0.7:'
+    - cxxstd=23
     - +covfie +geant4 +hepmc3  +vecgeom
     - one_of: [~cuda +root, +cuda +ipo ~root]
   cernlib:
@@ -101,13 +103,13 @@ packages:
   clhep:
     require:
     - '@2.4.7.2'
-    - cxxstd=20
+    - cxxstd=23
   cli11:
     require:
     - '@2.4.2:'
   cmake:
     require:
-    - '@3.30:'
+    - '@4.4:'
   cnpy:
     require:
     - '@master'
@@ -133,9 +135,13 @@ packages:
     - '@1.16.2:'
   dd4hep:
     require:
-    - '@1.38'
+    - '@1.39.1'
+    - cxxstd=23
     - +ddg4 +ddcad +edm4hep +g4hepem +hepmc3 +xercesc
     - any_of: [+ddeve +utilityapps, -ddeve -utilityapps] # FIXME ^root +x +opengl when +utilityapps
+  djangoh:
+    require:
+    - '@4.6.22'
   doxygen:
     require:
     - +graphviz
@@ -151,11 +157,11 @@ packages:
   edm4eic:
     require:
     - '@8.11.0' # EDM4EIC_VERSION
-    - cxxstd=20
+    - cxxstd=23
   edm4hep:
     require:
     - '@1.1'
-    - cxxstd=20
+    - cxxstd=23
   egl:
     buildable: False
     externals:
@@ -169,13 +175,13 @@ packages:
     - '@0.3.0'
   eic-smear:
     require:
-    - '@1.2.3'
+    - '@1.2.5'
   eiccontent:
     require:
     - '@3.2.0'
   eicrecon:
     require:
-    - '@1.43.0' # EICRECON_VERSION
+    - '@1.44.0' # EICRECON_VERSION
   eicsimubeameffects:
     require:
     - '@1.1'
@@ -208,7 +214,7 @@ packages:
   fmt:
     require:
     - '@11.2.0:11'
-    - +shared cxxstd=20
+    - +shared cxxstd=23
   fortran:
     prefer:
     - gcc
@@ -256,7 +262,7 @@ packages:
   geant4:
     require:
     - '@11.4.1.east'
-    - cxxstd=20 -vecgeom +threads -vtk
+    - cxxstd=23 -vecgeom +threads -vtk
     - any_of: [+opengl +qt +x11, -opengl -qt -x11]
   geant4-data:
     require:
@@ -316,7 +322,7 @@ packages:
     - '@1.0.10'
   irt2:
     require:
-    - '@2.2.3'
+    - '@2.3.0'
   iwyu:
     require:
     - '@0.23:0.24'  # pinned to avoid depending on newer llvm than system
@@ -339,6 +345,9 @@ packages:
   k4fwcore:
     require:
     - '@1.5'
+  kfparticle:
+    require:
+    - '@1.1-alice10'
   lager:
     require:
     - '@3.7'
@@ -378,6 +387,9 @@ packages:
     require:
     - '@23.3.6'
     - +glx +llvm +opengl +opengles +osmesa
+  milou:
+    require:
+    - '@2022-06-29'
   mosquitto:
     require:
     - '@2.0.18:'
@@ -392,7 +404,7 @@ packages:
     - '@0.0.3'
   npsim:
     require:
-    - '@1.9.0'
+    - '@1.10.0'
     - +http
     - any_of: [+geocad, -geocad]
   ollama:
@@ -457,8 +469,8 @@ packages:
     - '@1.0.0'
   podio:
     require:
-    - '@1.9'
-    - cxxstd=20
+    - '@1.10'
+    - cxxstd=23
     - +arrow +datasource +parquet +rntuple
     package_attributes:
       run_tests: true
@@ -506,7 +518,7 @@ packages:
     - '@2025.2.0:'
   py-epic-capybara:
     require:
-    - '@git.4b6b41ccb2ff483849cd2a6692b55184ff8a53d6'
+    - '@git.6c15667447700d1e5c6c6fd4b981caf3205059d8'
   py-flatbuffers:
     require:
     - '@25.9.23:'
@@ -575,6 +587,8 @@ packages:
   py-onnxruntime:
     require:
     - '@1.22.2:'
+    package_attributes:
+      git: 'https://github.com/eic/onnxruntime.git'
   py-openpyxl:
     require:
     - '@3.1.5:'
@@ -671,15 +685,24 @@ packages:
   root:
     require:
     - '@6.40.04'
-    - cxxstd=20 +fftw +fortran +gdml +http -ipo +mlp +python +root7 +tmva +tmva-sofie +x +xrootd +ssl
+    - cxxstd=23 +fftw +fortran +gdml +http -ipo +mlp +python +root7 +tmva +tmva-sofie +x +xrootd +ssl
     - any_of: [+opengl +webgui, -opengl -webgui]
   rucio-eic-mcp-server:
     require:
     - '@0.2.0:'
+  sartre:
+    require:
+    - +tables
+  sartre-tables:
+    require:
+    - '@2026.10.21'
+    # p and Au, bSat and bNonSat, phi and J/psi, parameter set KMW (105 MB),
+    # which are the tables that the generator benchmarks use
+    - tables:=default ~upc
   sherpa:
     require:
-    - '@3.0.3'
-    - cxxstd=20 +analysis ~blackhat ~cms +gzip +hepmc3 +hepmc3root ~internal_pdfs +ipo +lhapdf +lhole +mpi +openloops +pythia +python ~recola +rivet +root ~ufo
+    - '@3.0.5'
+    - cxxstd=23 +analysis ~blackhat ~cms +gzip +hepmc3 +hepmc3root ~internal_pdfs +ipo +lhapdf +lhole +mpi +openloops +pythia +python ~recola +rivet +root ~ufo
   simphony:
     require:
     - '@0.7.0'
@@ -713,6 +736,7 @@ packages:
   spdlog:
     require:
     - '@1.15.2:'
+    - cxxstd=20
   stow:
     require:
     - '@2.3.1:'
@@ -741,13 +765,14 @@ packages:
   vecgeom:
     require:
     - '@2'
+    - cxxstd=23
   xerces-c:
     require:
-    - cxxstd=20
+    - cxxstd=23
   xrootd:
     require:
-    - '@5.7.0:'
-    - cxxstd=20 -davix +python +scitokens-cpp
+    - '@6:'
+    - cxxstd=23 +python +scitokens-cpp
   xrootd-mcp-server:
     require:
     - '@0.2.2:'
