@@ -33,7 +33,7 @@ can read, and make its shared library inside the container:
 mkdir -p $HOME/fluka
 tar -xzf fluka-4-5.2.x86-Linux-gfor9.tgz -C $HOME/fluka
 ./eic-shell
-beagle-link-fluka $HOME/fluka/fluka4-5.2
+FC=gfortran beagle-link-fluka $HOME/fluka/fluka4-5.2
 ```
 
 `beagle-link-fluka` links `lib/libfluka.so` in that directory from the
@@ -41,20 +41,34 @@ static libraries of FLUKA. It contains the part of FLUKA behind the
 routines that BeAGLE calls. Keep it with your FLUKA: the licence that
 covers FLUKA covers this file, and you may not pass it on.
 
+`FC=gfortran` is needed because the container sets `FC` to flang, which
+cannot link the libraries of FLUKA: they are built with gfortran, and the
+link fails with undefined `_gfortran_*` symbols.
+
 ## Run BeAGLE
 
 Mount the FLUKA directory at `/opt/software/externals/fluka`:
 
 ```bash
-export APPTAINER_BINDPATH=$HOME/fluka/fluka4-5.2:/opt/software/externals/fluka
-./eic-shell
+SINGULARITY_OPTIONS="--bind $HOME/fluka/fluka4-5.2:/opt/software/externals/fluka" ./eic-shell
 BeAGLE < eAu.inp > eAu.log
 ```
+
+Exporting `APPTAINER_BINDPATH` before `./eic-shell` does not work for
+this: the `eic-shell` launcher sets that variable itself, to the bind
+paths it found when it was installed.
 
 With docker, the same mount is
 `-v $HOME/fluka/fluka4-5.2:/opt/software/externals/fluka:ro`.
 
-Instead of the mount, `BEAGLE_FLUKA` can point to the FLUKA directory.
+Instead of the mount, `BEAGLE_FLUKA` can point to the FLUKA directory,
+in a place that the container sees, such as your home directory:
+
+```bash
+./eic-shell
+export BEAGLE_FLUKA=$HOME/fluka/fluka4-5.2
+BeAGLE < eAu.inp > eAu.log
+```
 
 The `BeAGLE` command
 
