@@ -1002,7 +1002,14 @@ jobs:
     - get-docs-from-main
     if: always() && !cancelled() && !failure()
     steps:
+    ## This workflow is the only one that deploys the GitHub Pages site. The
+    ## site is assembled from docs/ on the default branch, so that runs on
+    ## pull requests (which still deploy, to publish their capybara reports)
+    ## and on other branches do not publish unreviewed documentation.
     - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event.repository.default_branch }}
+        sparse-checkout: docs
     - name: Download artifacts for pages
       uses: actions/download-artifact@v8
       with:
