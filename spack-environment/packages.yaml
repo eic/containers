@@ -141,7 +141,7 @@ packages:
     - any_of: [+ddeve +utilityapps, -ddeve -utilityapps] # FIXME ^root +x +opengl when +utilityapps
   dempgen:
     require:
-    - '@1.2.4'
+    - '@1.2.5'
   djangoh:
     require:
     - '@4.6.22'
