@@ -101,7 +101,7 @@ mkdir -p /etc/apt/sources.list.d
 case ${ID} in
   debian)
     apt-get -yqq update
-    apt-get -yqq install linux-perf # aligned with kernel version
+    apt-get -yqq install linux-perf
     case ${VERSION_CODENAME} in
       trixie) GCC="-14" ; CLANG="-20" ;;
       *) echo "Unsupported VERSION_CODENAME=${VERSION_CODENAME}" ; exit 1 ;;
