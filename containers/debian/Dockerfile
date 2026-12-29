@@ -62,7 +62,6 @@ libglew-dev       # system GL external; avoids bundling Mesa/LLVM swrast in Spac
 libglx-dev        # system GL external; avoids bundling Mesa/LLVM swrast in Spack
 libopengl-dev     # system GL external; avoids bundling Mesa/LLVM swrast in Spack
 libzstd-dev       # undeclared dependency of llvm-dev
-linux-perf        # aligned with kernel version
 locales           # OS locale generation
 make              # Spack prerequisite
 moreutils         # script helper
@@ -101,6 +100,8 @@ mkdir -p /etc/apt/sources.list.d
 # GCC and CLANG version and repository
 case ${ID} in
   debian)
+    apt-get -yqq update
+    apt-get -yqq install linux-perf # aligned with kernel version
     case ${VERSION_CODENAME} in
       trixie) GCC="-14" ; CLANG="-20" ;;
       *) echo "Unsupported VERSION_CODENAME=${VERSION_CODENAME}" ; exit 1 ;;
