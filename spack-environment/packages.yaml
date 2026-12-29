@@ -369,7 +369,7 @@ packages:
     - '@6.5.5'
     # The sets Herwig loads at start-up; the others come from cvmfs when it is
     # mounted (LHAPDF_DATA_PATH, containers/eic/profile.d/z16_lhapdf_cvmfs.sh).
-    - sets=CT14lo,CT14nlo
+    - sets:=CT14lo,CT14nlo
   #llvm:
     #require:
     #- any_of: [~gold, '@:']
