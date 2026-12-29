@@ -915,7 +915,7 @@ jobs:
     - name: Download capybara artifacts from open PRs
       ## Pinned to a commit rather than @main: a moving ref is unreviewed code
       ## in our pipeline, and eic/actions publishes no tags.
-      uses: eic/actions/get-artifacts-from-open-prs@8730c7b08aa9cf305805024e9e8ae1509e40556a # main as of 2026-12-16
+      uses: eic/actions/get-artifacts-from-open-prs@717a12cbb8d07e4fe4666df6dc0f4af954423b6d # main as of 2026-12-29
       with:
         artifacts: capybara-report:capybara
         path: publishing_docs/pr
