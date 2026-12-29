@@ -365,16 +365,11 @@ packages:
     - '@6.5.5'
     - +python
   lhapdfsets:
-    buildable: False
-    externals:
-    - spec: lhapdfsets@6.5.5 sets=MMHT2014lo68cl,MMHT2014nlo68cl,CT14lo,CT14nlo
-      # Technically not a prefix as spack installs under share/lhapdfsets,
-      # but the only role of this package is to provide LHAPDF_DATA_PATH.
-      prefix: /cvmfs/sft.cern.ch/lcg/external/lhapdfsets/current
-      extra_attributes:
-        environment:
-          set:
-            LHAPDF_DATA_PATH: /cvmfs/sft.cern.ch/lcg/external/lhapdfsets/current
+    require:
+    - '@6.5.5'
+    # The sets Herwig loads at start-up; the others come from cvmfs when it is
+    # mounted (LHAPDF_DATA_PATH, containers/eic/profile.d/z16_lhapdf_cvmfs.sh).
+    - sets=CT14lo,CT14nlo
   #llvm:
     #require:
     #- any_of: [~gold, '@:']
