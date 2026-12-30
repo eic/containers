@@ -145,6 +145,7 @@ packages:
   djangoh:
     require:
     - '@4.6.22'
+    - +hepmc3
   doxygen:
     require:
     - +graphviz
