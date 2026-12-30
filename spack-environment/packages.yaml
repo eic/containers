@@ -371,9 +371,11 @@ packages:
   lhapdfsets:
     require:
     - '@6.5.5'
-    # The sets Herwig loads at start-up; the others come from cvmfs when it is
-    # mounted (LHAPDF_DATA_PATH, containers/eic/profile.d/z16_lhapdf_cvmfs.sh).
-    - sets:=CT14lo,CT14nlo
+    # CT14lo and CT14nlo: Herwig loads them at start-up. CT14nlo_NF3: the
+    # three-flavour set of the charm benchmark (eic/generator_benchmarks).
+    # The others come from cvmfs when it is mounted (LHAPDF_DATA_PATH,
+    # containers/eic/profile.d/z16_lhapdf_cvmfs.sh).
+    - sets:=CT14lo,CT14nlo,CT14nlo_NF3
   #llvm:
     #require:
     #- any_of: [~gold, '@:']
