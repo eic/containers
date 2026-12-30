@@ -902,50 +902,35 @@ jobs:
         pattern: "*.capy"
         delete-merged: true
 
-  list-open-prs:
-    ## Pinned to a commit rather than @main; this reusable workflow is
-    ## called without `secrets:`, so the exposure is smaller than the
-    ## mirror step, but a moving ref is still unreviewed code in our
-    ## pipeline.  eic/actions publishes no tags, so a commit it is.
-    uses: eic/actions/.github/workflows/list-open-prs.yml@f98411b4df37705a36731b60f83df0d1695f64ae # main as of 2026-09-14
-
   get-docs-from-open-prs:
     runs-on: ubuntu-latest
     needs:
-    - list-open-prs
     - merge-capybara
-    ## an empty matrix ({"include":[]} when no PR is open) is an error
-    if: ${{ !cancelled() && fromJSON(needs.list-open-prs.outputs.json).include[0] != null }}
-    strategy:
-      matrix: ${{ fromJSON(needs.list-open-prs.outputs.json) }}
-      fail-fast: false
-      max-parallel: 4
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     steps:
-    - name: Download capybara artifact (other PRs)
-      id: download_capybara
-      uses: dawidd6/action-download-artifact@v28
-      if: github.event.pull_request.number != matrix.pr
+    - name: Download capybara artifacts from open PRs
+      ## Pinned to a commit rather than @main: a moving ref is unreviewed code
+      ## in our pipeline, and eic/actions publishes no tags.
+      uses: eic/actions/get-artifacts-from-open-prs@717a12cbb8d07e4fe4666df6dc0f4af954423b6d # main as of 2026-12-29
       with:
-        commit: ${{ matrix.head_sha }}
-        path: publishing_docs/pr/${{ matrix.pr }}/capybara/
-        name: capybara-report
-        workflow: ".github/workflows/build-push.yml"
-        workflow_conclusion: "completed"
-        ## newest completed run that has the artifact (runs that failed before
-        ## merge-capybara have none)
-        search_artifacts: true
-        if_no_artifact_found: ignore
-    - name: Download capybara artifact (this PR)
-      uses: actions/download-artifact@v8
-      if: github.event.pull_request.number == matrix.pr && needs.merge-capybara.result == 'success'
-      with:
-        name: capybara-report
-        path: publishing_docs/pr/${{ matrix.pr }}/capybara/
+        artifacts: capybara-report:capybara
+        path: publishing_docs/pr
+        ## this PR has no report in this run if a build or test failed
+        if-no-artifact-found: ${{ needs.merge-capybara.result == 'success' && 'fail' || 'warn' }}
+    ## Upload a single tar file: the reports of all open PRs are ~400k small
+    ## files, which the artifact actions do not handle reliably.
+    - name: Archive GitHub Pages staging content
+      run: tar -cf "${RUNNER_TEMP}/github-pages-staging-prs.tar" -C publishing_docs .
     - uses: actions/upload-artifact@v7
       with:
-        name: github-pages-staging-pr-${{ matrix.pr }}
-        path: publishing_docs/
-        if-no-files-found: ignore
+        name: github-pages-staging-prs
+        path: ${{ runner.temp }}/github-pages-staging-prs.tar
+        if-no-files-found: error
+        retention-days: 7
 
   get-docs-from-main:
     runs-on: ubuntu-latest
@@ -1026,9 +1011,9 @@ jobs:
       run: |
         mkdir -p publishing_docs
         cp -r docs/. publishing_docs/
-        for dir in artifacts/github-pages-staging-*/; do
-          [ -d "$dir" ] && cp -r "$dir"/. publishing_docs/ || true
-        done
+        cp -r artifacts/github-pages-staging-main/. publishing_docs/
+        tar -xf artifacts/github-pages-staging-prs/github-pages-staging-prs.tar -C publishing_docs
+        rm -r artifacts
     - name: Make PR summary page
       run: |
         mkdir -p publishing_docs/pr
