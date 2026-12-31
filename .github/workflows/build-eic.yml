@@ -15,6 +15,16 @@ on:
         description: 'Number of parallel build jobs'
         required: true
         type: number
+    secrets:
+      GHCR_REGISTRY_USER:
+        description: 'ghcr.io user; github.actor is used when not given'
+        required: false
+      GHCR_REGISTRY_TOKEN:
+        description: 'ghcr.io token; the GITHUB_TOKEN of the run is used when not given'
+        required: false
+      DH_EICWEB_TOKEN:
+        description: 'Docker Hub token; only used when DH_PUSH is 1 (it is 0 below)'
+        required: false
 
 env:
   DH_REGISTRY: docker.io
@@ -84,8 +94,8 @@ jobs:
         if: ${{ env.GH_PUSH == '1' }}
         with:
           registry: ${{ env.GH_REGISTRY }}
-          username: ${{ secrets.GHCR_REGISTRY_USER }}
-          password: ${{ secrets.GHCR_REGISTRY_TOKEN }}
+          username: ${{ secrets.GHCR_REGISTRY_USER || github.actor }}
+          password: ${{ secrets.GHCR_REGISTRY_TOKEN || github.token }}
       - name: Build and push
         env:
           BUILD_IMAGE: ${{ matrix.BUILD_IMAGE }}
@@ -95,10 +105,10 @@ jobs:
           BUILDER_IMAGE: ${{ matrix.BUILDER_IMAGE }}
           RUNTIME_IMAGE: ${{ matrix.RUNTIME_IMAGE }}
           PLATFORM: ${{ matrix.PLATFORM }}
-          CI_REGISTRY_USER: ${{ secrets.GHCR_REGISTRY_USER }}
-          CI_REGISTRY_PASSWORD: ${{ secrets.GHCR_REGISTRY_TOKEN }}
-          GITHUB_REGISTRY_USER: ${{ secrets.GHCR_REGISTRY_USER }}
-          GITHUB_REGISTRY_TOKEN: ${{ secrets.GHCR_REGISTRY_TOKEN }}
+          CI_REGISTRY_USER: ${{ secrets.GHCR_REGISTRY_USER || github.actor }}
+          CI_REGISTRY_PASSWORD: ${{ secrets.GHCR_REGISTRY_TOKEN || github.token }}
+          GITHUB_REGISTRY_USER: ${{ secrets.GHCR_REGISTRY_USER || github.actor }}
+          GITHUB_REGISTRY_TOKEN: ${{ secrets.GHCR_REGISTRY_TOKEN || github.token }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           METADATA_FILE: /tmp/build-metadata.json
         run: bash scripts/build-eic.sh

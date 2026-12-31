@@ -29,6 +29,13 @@ on:
         description: 'File extension, e.g. edm4hep.root or edm4eic.root'
         required: true
         type: string
+    secrets:
+      GHCR_REGISTRY_USER:
+        description: 'ghcr.io user; github.actor is used when not given'
+        required: false
+      GHCR_REGISTRY_TOKEN:
+        description: 'ghcr.io token; the GITHUB_TOKEN of the run is used when not given'
+        required: false
 
 jobs:
   compare:
@@ -37,8 +44,8 @@ jobs:
     container:
       image: ghcr.io/eic/eic_ci:pipeline-${{ github.run_id }}-default-amd64
       credentials:
-        username: ${{ secrets.GHCR_REGISTRY_USER }}
-        password: ${{ secrets.GHCR_REGISTRY_TOKEN }}
+        username: ${{ secrets.GHCR_REGISTRY_USER || github.actor }}
+        password: ${{ secrets.GHCR_REGISTRY_TOKEN || github.token }}
     steps:
     - name: Download amd64 artifact
       uses: actions/download-artifact@v8
