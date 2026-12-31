@@ -311,7 +311,9 @@ Update in `containers/debian/Dockerfile` with version-specific logic.
 
 ## Buildcache Management
 
-- Buildcache tags follow pattern: `{BUILD_IMAGE}-{GITHUB_REF_POINT_SLUG}-{arch}`
+- Buildcache tags follow pattern: `{BUILD_IMAGE}-{ref}-{arch}`, where `{ref}` is the branch slug
+  for protected refs, `pr-{number}` for pull requests and `branch-{slug}` for other
+  unprotected refs (see `docs/build-pipeline.md`)
 - On GitLab CI, the `clean_unstable_mr` and `clean_pipeline` jobs remove
   merge-request and pipeline tags at the end of a pipeline
 - On GitHub Actions there is **no** buildcache cleanup workflow; ghcr.io

@@ -46,10 +46,12 @@ concretization and installation) are only built once and reused from the local B
 layer cache.
 
 GitHub Actions mode (GITHUB_ACTIONS=true):
-  Set GH_REGISTRY, GH_REGISTRY_USER, JOBS. The script derives cache-key slugs
-  from GITHUB_HEAD_REF (PR source branch, when set) or GITHUB_REF_NAME
-  (push/schedule branch), and from GITHUB_BASE_REF (PR target branch, empty on
-  push events) or DEFAULT_BRANCH (repo default branch fallback). Writes each image digest to
+  Set GH_REGISTRY, GH_REGISTRY_USER, JOBS. The script derives the registry cache
+  key it writes from the ref: the branch slug for protected refs
+  (GITHUB_REF_PROTECTED=true), pr-<number> for pull requests, branch-<slug>
+  otherwise. It also reads the cache of GITHUB_BASE_REF (PR target branch,
+  empty on push events) or DEFAULT_BRANCH (repo default branch fallback).
+  Writes each image digest to
   \${METADATA_FILE%.json}-<build_type>.json (default base: /tmp/build-metadata.json).
 EOF
 }
@@ -103,6 +105,27 @@ slugify() {
   echo "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-63
 }
 
+## Registry cache namespace for this build (the {ref} part of the cache tag).
+## Protected refs keep the plain slug of their name (master, vX.Y-stable, ...).
+## Everything else gets a prefix that no such slug has, so that a pull request
+## or branch whose name slugifies to the same string (MASTER, master_, ...)
+## cannot write to the cache of a protected ref.  The cache of the default or
+## PR target branch is still read (CI_DEFAULT_BRANCH_SLUG), never written.
+##   $1: "true" if the ref is protected
+##   $2: slug of the ref name
+##   $3: pull request number (may be empty)
+##   $4: prefix for pull requests ("pr" or "mr")
+cache_ref_slug() {
+  if [ "$1" = "true" ]; then
+    echo "$2"
+  else
+    case "$3" in
+      ''|*[!0-9]*) echo "branch-$2" ;;
+      *)           echo "$4-$3" ;;
+    esac
+  fi
+}
+
 ## Escape a string for safe use as a sed replacement (handles \, &, and | delimiter).
 sed_escape() {
   printf '%s' "$1" | sed 's/[\\&|]/\\&/g'
@@ -112,22 +135,37 @@ sed_escape() {
 if [ -n "${CI_REGISTRY}" ]; then
   ## GitLab CI — all CI_* variables are already set by the runner
   CI_MODE="gitlab"
+  ## Pull requests of this repository arrive as trigger pipelines on the mirrored
+  ## branch, with GITHUB_PR set by mirror.yaml; merge requests made on GitLab
+  ## itself have CI_MERGE_REQUEST_IID.
+  if [ "${GITHUB_REPOSITORY:-}" = "eic/containers" ] && [ -n "${GITHUB_PR:-}" ]; then
+    CACHE_REF_SLUG="$(cache_ref_slug "${CI_COMMIT_REF_PROTECTED:-false}" "${CI_COMMIT_REF_SLUG}" "${GITHUB_PR}" pr)"
+  else
+    CACHE_REF_SLUG="$(cache_ref_slug "${CI_COMMIT_REF_PROTECTED:-false}" "${CI_COMMIT_REF_SLUG}" "${CI_MERGE_REQUEST_IID:-}" mr)"
+  fi
 elif [ "${GITHUB_ACTIONS}" = "true" ]; then
   ## GitHub Actions — map GitHub variables to the names used below.
-  ## Use GITHUB_HEAD_REF for PR source branches (better cache reuse across PR
-  ## updates), then fall back to GITHUB_REF_NAME for push/schedule events.
-  ## GITHUB_BASE_REF is the PR target branch (empty on push events). DEFAULT_BRANCH
-  ## should be supplied by the workflow so cache keys remain stable when
-  ## GITHUB_BASE_REF is empty.
+  ## GITHUB_HEAD_REF is the PR source branch, GITHUB_REF_NAME the branch of
+  ## push/schedule events. GITHUB_BASE_REF is the PR target branch (empty on push
+  ## events). DEFAULT_BRANCH should be supplied by the workflow so cache keys
+  ## remain stable when GITHUB_BASE_REF is empty.
   CI_MODE="github"
   CI_REGISTRY="${GH_REGISTRY}"
   CI_PROJECT_PATH="${GH_REGISTRY_USER}"
   CI_COMMIT_REF_SLUG="$(slugify "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-master}}")"
   CI_DEFAULT_BRANCH_SLUG="$(slugify "${GITHUB_BASE_REF:-${DEFAULT_BRANCH:-master}}")"
+  ## Pull request runs have GITHUB_REF=refs/pull/<number>/merge, which is never
+  ## protected; the number keeps the cache stable across updates of the PR.
+  GITHUB_PR_NUMBER=""
+  case "${GITHUB_REF:-}" in
+    refs/pull/*/merge) GITHUB_PR_NUMBER="${GITHUB_REF#refs/pull/}"; GITHUB_PR_NUMBER="${GITHUB_PR_NUMBER%/merge}" ;;
+  esac
+  CACHE_REF_SLUG="$(cache_ref_slug "${GITHUB_REF_PROTECTED:-false}" "${CI_COMMIT_REF_SLUG}" "${GITHUB_PR_NUMBER}" pr)"
   CI_COMMIT_SHA="${GITHUB_SHA:-}"
   INTERNAL_TAG="${INTERNAL_TAG:-pipeline-${GITHUB_RUN_ID}}"
 else
   CI_MODE="local"
+  CACHE_REF_SLUG="master"
 fi
 
 ## Generate mirrors.yaml in a temp file; the trap ensures cleanup on exit.
@@ -233,13 +271,13 @@ for build_type in "${BUILD_TYPES[@]}"; do
     BUILDCACHE_REPOS+=("${CI_REGISTRY_PREFIX}")
   fi
   for REPO in "${BUILDCACHE_REPOS[@]}"; do
-    build_cmd+=(--cache-from "type=registry,ref=${REPO}/buildcache:${CACHE_KEY}-${CI_COMMIT_REF_SLUG:-master}-${ARCH}")
+    build_cmd+=(--cache-from "type=registry,ref=${REPO}/buildcache:${CACHE_KEY}-${CACHE_REF_SLUG}-${ARCH}")
     build_cmd+=(--cache-from "type=registry,ref=${REPO}/buildcache:${CACHE_KEY}-${CI_DEFAULT_BRANCH_SLUG:-master}-${ARCH}")
   done
 
   ## Cache destination (CI only)
   if [ "${CI_MODE}" != "local" ]; then
-    build_cmd+=(--cache-to "type=registry,ref=${CI_REGISTRY_PREFIX}/buildcache:${CACHE_KEY}-${CI_COMMIT_REF_SLUG:-master}-${ARCH},mode=max")
+    build_cmd+=(--cache-to "type=registry,ref=${CI_REGISTRY_PREFIX}/buildcache:${CACHE_KEY}-${CACHE_REF_SLUG}-${ARCH},mode=max")
   fi
 
   ## Image tag (local only; CI creates tags via imagetools create after build)
