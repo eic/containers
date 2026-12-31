@@ -66,9 +66,9 @@ source "${REPO_DIR}/spack.sh"
 source "${REPO_DIR}/spack-packages.sh"
 source "${REPO_DIR}/key4hep-spack.sh"
 source "${REPO_DIR}/eic-spack.sh"
-## DEBIAN_VERSION (used when building debian_stable_base)
+## DEBIAN_VERSION and its image digest (used when building debian_stable_base)
 source "${REPO_DIR}/debian.sh"
-## CUDA_VERSION and CUDA_OS (used when building cuda_devel or cuda_runtime)
+## CUDA_VERSION, CUDA_OS and their image digests (used when building cuda_devel or cuda_runtime)
 source "${REPO_DIR}/cuda.sh"
 
 ## Convert an arbitrary git ref/branch name to a valid OCI tag component.
@@ -99,12 +99,30 @@ else
   CI_MODE="local"
 fi
 
+## Pin an upstream image to the index digest recorded in debian.sh or cuda.sh,
+## provided the version in use is still the one that digest was resolved for.
+##   $1: image reference with tag   $2: version in use   $3: pinned version   $4: digest
+pin_image() {
+  if [ "$2" = "$3" ] && [ -n "$4" ]; then
+    echo "$1@$4"
+  else
+    echo "Warning: no digest recorded for $1 (pinned: $3); using the tag unpinned." >&2
+    echo "$1"
+  fi
+}
+
 ## Derive BASE_IMAGE from BUILD_IMAGE if not provided
 if [ -z "${BASE_IMAGE}" ]; then
   case "${BUILD_IMAGE}" in
-    debian_stable_base) BASE_IMAGE="debian:${DEBIAN_VERSION}-slim" ;;
-    cuda_devel)         BASE_IMAGE="nvidia/cuda:${CUDA_VERSION}-devel-${CUDA_OS}" ;;
-    cuda_runtime)       BASE_IMAGE="nvidia/cuda:${CUDA_VERSION}-runtime-${CUDA_OS}" ;;
+    debian_stable_base)
+      BASE_IMAGE="$(pin_image "debian:${DEBIAN_VERSION}-slim" \
+        "${DEBIAN_VERSION}" "${DEBIAN_PINNED_VERSION}" "${DEBIAN_DIGEST}")" ;;
+    cuda_devel)
+      BASE_IMAGE="$(pin_image "nvidia/cuda:${CUDA_VERSION}-devel-${CUDA_OS}" \
+        "${CUDA_VERSION}-${CUDA_OS}" "${CUDA_PINNED_VERSION}-${CUDA_PINNED_OS}" "${CUDA_DEVEL_DIGEST}")" ;;
+    cuda_runtime)
+      BASE_IMAGE="$(pin_image "nvidia/cuda:${CUDA_VERSION}-runtime-${CUDA_OS}" \
+        "${CUDA_VERSION}-${CUDA_OS}" "${CUDA_PINNED_VERSION}-${CUDA_PINNED_OS}" "${CUDA_RUNTIME_DIGEST}")" ;;
     *) echo "Unknown BUILD_IMAGE '${BUILD_IMAGE}'; please specify --base-image" >&2; exit 1 ;;
   esac
 fi

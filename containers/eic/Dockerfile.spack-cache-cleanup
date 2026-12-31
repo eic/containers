@@ -1,4 +1,4 @@
-#syntax=docker/dockerfile:1.10
+#syntax=docker/dockerfile:1.10@sha256:865e5dd094beca432e8c0a1d5e1c465db5f998dca4e439981029b3b81fb39ed5
 #check=error=true
 
 ## ========================================================================================
@@ -12,7 +12,7 @@
 ##   condition where concurrent builds delete blobs each other still need
 ## - sharing=locked serialises cleanup with any concurrent pipeline on the same daemon
 ## ========================================================================================
-FROM debian:trixie-slim AS spack_cache_cleanup
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS spack_cache_cleanup
 
 ARG EVICT_DAYS=7
 RUN --mount=type=cache,target=/var/cache/spack,sharing=locked <<EOF

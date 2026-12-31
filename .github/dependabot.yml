@@ -15,9 +15,10 @@ updates:
   # other FROM is parameterised (FROM ${BASE_IMAGE}, FROM ${DOCKER_REGISTRY}...)
   # and the images those resolve to are set in shell files or CI configuration,
   # which Dependabot's docker ecosystem does not read. So debian via
-  # DEBIAN_VERSION in debian.sh, nvidia/cuda via CUDA_VERSION/CUDA_OS in cuda.sh,
-  # and the docker and singularity images in .gitlab-ci.yml still have to be
-  # bumped by hand.
+  # DEBIAN_VERSION and DEBIAN_DIGEST in debian.sh, nvidia/cuda via
+  # CUDA_VERSION/CUDA_OS and CUDA_*_DIGEST in cuda.sh, the images in
+  # .gitlab-ci.yml (version and digest), and the digests on the #syntax= lines
+  # of the Dockerfiles still have to be bumped by hand.
   - package-ecosystem: "docker"
     directories:
       - "/containers/debian"

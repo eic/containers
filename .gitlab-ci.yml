@@ -1,9 +1,13 @@
-image: alpine
+## External images are pinned by version and digest (of the multi-platform
+## index where there is one); the digest is what is pulled, the tag documents
+## it.  Dependabot does not read this file, so bump both by hand:
+##   docker buildx imagetools inspect <image>:<tag> --format '{{json .Manifest.Digest}}'
+image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 variables:
   ## External images
-  DOCKER_IMAGE: docker.io/docker:28.3.3
-  SINGULARITY_IMAGE: quay.io/singularity/singularity:v3.11.5
+  DOCKER_IMAGE: docker.io/docker:28.3.3@sha256:a56b3bdde89315ed2cc0e4906e582b5033d93bf20d9cb9510c2cdd4e7f7690b1
+  SINGULARITY_IMAGE: quay.io/singularity/singularity:v3.11.5@sha256:ff611a82a73b61da4a2ea8d3c5b836c0f2b816d17e06d5cf0c60cd48a8cb9687
 
   ## CUDA version and container operating system are set in cuda.sh
 
@@ -186,7 +190,7 @@ version:
       dotenv: build.env
 
 .status:
-  image: curlimages/curl:latest
+  image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
   rules:
     - if: $GITHUB_SHA !~ /^$/ # when GITHUB_SHA non-empty
   before_script: []
@@ -259,7 +263,7 @@ status:pending:
         mount binfmt_misc -t binfmt_misc /proc/sys/fs/binfmt_misc ;
         for arch in aarch64 ; do
           if ! grep -q enabled /proc/sys/fs/binfmt_misc/qemu-$arch ; then
-            docker run --rm --privileged multiarch/qemu-user-static --reset --persistent yes ;
+            docker run --rm --privileged multiarch/qemu-user-static:7.2.0-1@sha256:fe60359c92e86a43cc87b3d906006245f77bfc0565676b80004cc666e4feb9f0 --reset --persistent yes ;
           fi ;
         done ;
       fi
@@ -881,7 +885,7 @@ prune:docker-new:
     - docker-new
 
 clean_internal_tag:
-  image: alpine/curl
+  image: alpine/curl:8.24.0@sha256:3aaf960619a891cf5f18d433b878ca3d8a1080edac4d5df21ac8cb566c7929c9
   stage: finalize
   rules:
     - when: manual
@@ -1049,7 +1053,7 @@ waterfall:upload:
   stage: waterfall
   dependencies: []
   extends: .status
-  image: alpine:latest
+  image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
   variables:
     STATE: "success"
     STATUS_TARGET_URL: "https://eic.github.io/perfetto-launcher/?trace=traces/trace-${CI_PIPELINE_ID}.json"
