@@ -100,8 +100,13 @@ mkdir -p /etc/apt/sources.list.d
 # GCC and CLANG version and repository
 case ${ID} in
   debian)
+    # linux-perf from backports: perf annotate segfaults in 6.12.75 and later 6.12.y
+    # (use after free, fixed in 6.18.16 and 7.0 by torvalds/linux@00419892bac2).
+    # With the /suite suffix apt fails, instead of falling back to 6.12, if it is missing.
+    echo "deb [signed-by=/usr/share/keyrings/debian-archive-keyring.pgp] http://deb.debian.org/debian ${VERSION_CODENAME}-backports main" > /etc/apt/sources.list.d/backports.list
     apt-get -yqq update
-    apt-get -yqq install linux-perf
+    apt-get -yqq install linux-perf/${VERSION_CODENAME}-backports
+    perf version
     case ${VERSION_CODENAME} in
       trixie) GCC="-14" ; CLANG="-20" ;;
       *) echo "Unsupported VERSION_CODENAME=${VERSION_CODENAME}" ; exit 1 ;;
