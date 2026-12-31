@@ -382,6 +382,10 @@ packages:
     #- any_of: [~gold, '@:']
     # FIXME any ipo requirement breaks llvm external reuse
     #- any_of: [~ipo, '@:']
+  madgraph5amc:
+    require:
+    - '@3.5.9'
+    - +pythia8
   madx:
     require:
     - '@5.08.01:'

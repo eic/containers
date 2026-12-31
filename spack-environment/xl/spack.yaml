@@ -74,6 +74,7 @@ spack:
   - lhapdfsets
   - libtool
   - lzo
+  - madgraph5amc
   - madx
   - milou
   - mosquitto
