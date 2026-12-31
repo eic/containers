@@ -133,8 +133,31 @@ version:
   stage: config
   script:
     - |
+      # EXPORT_TAG is computed below and handed to later jobs through build.env.
+      # A pipeline variable of that name would take precedence over build.env in
+      # those jobs and bypass the checks here, so refuse it.
+      if [ -n "${EXPORT_TAG}" ]; then
+        echo "ERROR: EXPORT_TAG must not be set as a pipeline variable; it is derived from the ref (or from VERSION)." >&2
+        exit 1
+      fi
       if [ -n "${VERSION}" ]; then
-        # external trigger with specified version
+        # external trigger with specified version: it becomes the export tag on
+        # all registries (including Docker Hub), so only accept it on a
+        # protected ref and only in the form of a release version
+        if [ "${CI_COMMIT_REF_PROTECTED}" != "true" ]; then
+          echo "ERROR: VERSION is set, but ref '${CI_COMMIT_REF_NAME}' is not protected." >&2
+          echo "An explicit VERSION is only accepted for pipelines on protected branches or tags." >&2
+          exit 1
+        fi
+        case "${VERSION}" in
+          *[!A-Za-z0-9.-]*) VERSION_VALID="" ;;
+          *) VERSION_VALID="$(printf '%s' "${VERSION}" | grep -E -x 'v?[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)*' || true)" ;;
+        esac
+        if [ -z "${VERSION_VALID}" ]; then
+          echo "ERROR: VERSION='${VERSION}' is not a release version." >&2
+          echo "Expected X.Y.Z with optional suffixes, e.g. 26.12.1-stable (as derived from a vX.Y.Z tag)." >&2
+          exit 1
+        fi
         EXPORT_TAG="${VERSION}"
       elif [ "x${CI_PIPELINE_SOURCE}" = "xmerge_request_event" ]; then
         VERSION="unstable-mr-${CI_MERGE_REQUEST_PROJECT_ID}-${CI_MERGE_REQUEST_IID}"
