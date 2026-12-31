@@ -37,6 +37,7 @@ flowchart TB
         E1 & E0 & E2 --> ECM[eic-ci-manifest]
         BM & BCM --> E3[eic<br/>eic_xl amd64, amd64_v3, arm64<br/>cuda, tf concretization]
         E3 --> EM[eic-manifest]
+        E1 & E0 & E2 & E3 --> SBI[spack-buildcache-index<br/>not for pull requests]
 
         %% Parallel smoke test execution
         E1 --> N1[npsim-gun amd64]
@@ -200,6 +201,16 @@ Pre-built binaries are stored in OCI registries:
 
 - **Read-only**: `oci://ghcr.io/eic/spack-{version}` - Public buildcache
 - **Write**: Configured via secret `mirrors.yaml` mount during builds
+
+The image builds push binaries without updating the buildcache index. The
+`spack-buildcache-index` job runs `spack buildcache update-index` once per
+workflow run, after the `eic-ci` and `eic` builds (not for pull requests), so
+that the public buildcache can be listed and used for concretizer reuse:
+
+```bash
+spack mirror add --unsigned eic oci://ghcr.io/eic/spack-{version}
+spack buildcache list --allarch
+```
 
 ## Workflow Triggers
 
