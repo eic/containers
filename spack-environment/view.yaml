@@ -3,8 +3,6 @@ view:
     root: /opt/local
     exclude:
       - epic
-      # installs the same files as lccontent
-      - eiccontent
     link_type: symlink
   detectors:
     root: /opt/detector
