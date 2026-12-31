@@ -50,7 +50,7 @@ jobs:
     - name: Trigger EICweb
       id: trigger_eicweb
       if: ${{ github.event_name != 'delete' }}
-      uses: eic/trigger-gitlab-ci@v3
+      uses: eic/trigger-gitlab-ci@3291d86d5a9aaeb63eeeefa3a31765a2f6ab780f # v3.3
       with:
         url: https://eicweb.phy.anl.gov
         project_id: 290
