@@ -599,6 +599,34 @@ eic:
           [ -n "${DH_PUSH}" ] && docker buildx imagetools create --prefer-index=false --tag "${DH_REGISTRY}/${DH_REGISTRY_USER}/${IMAGE_NAME}:${NIGHTLY_TAG}" "${IMAGE_REPO}@${DIGEST}"
           [ -n "${GH_PUSH}" ] && docker buildx imagetools create --prefer-index=false --tag "${GH_REGISTRY}/${GH_REGISTRY_USER}/${IMAGE_NAME}:${NIGHTLY_TAG}" "${IMAGE_REPO}@${DIGEST}"
         fi
+        ## scripts/build-eic.sh pushes the spack.lock of each image as
+        ## <image>-spack-lock:<internal tag>-<build type>-<arch>. Give it the export tags
+        ## of the image, with the architecture as suffix (amd64: the only one built here).
+        ## Not fatal: the images are already tagged at this point.
+        LOCK_SRC="${IMAGE_REPO}-spack-lock:${INTERNAL_TAG}-${BUILD_TYPE}-amd64"
+        if docker buildx imagetools inspect "${LOCK_SRC}" > /dev/null 2>&1; then
+          LOCK_TAGS=""
+          if [ -n "${EXPORT_TAG}" ]; then
+            if [ "${BUILD_TYPE}" = "default" ]; then
+              LOCK_TAGS="${EXPORT_TAG}"
+            else
+              LOCK_TAGS="${EXPORT_TAG}-${BUILD_TYPE}"
+            fi
+          fi
+          if [ "${BUILD_TYPE}" = "nightly" ] && [ -n "${NIGHTLY}" ]; then
+            LOCK_TAGS="${LOCK_TAGS} ${NIGHTLY_TAG}"
+          fi
+          for LOCK_TAG in ${LOCK_TAGS}; do
+            if [ -n "${CI_PUSH}" ]; then
+              docker buildx imagetools create --prefer-index=false --tag "${IMAGE_REPO}-spack-lock:${LOCK_TAG}-amd64" "${LOCK_SRC}" || echo "WARNING: failed to tag lock file ${LOCK_TAG} on ${CI_REGISTRY}"
+            fi
+            if [ -n "${GH_PUSH}" ]; then
+              docker buildx imagetools create --prefer-index=false --tag "${GH_REGISTRY}/${GH_REGISTRY_USER}/${IMAGE_NAME}-spack-lock:${LOCK_TAG}-amd64" "${LOCK_SRC}" || echo "WARNING: failed to tag lock file ${LOCK_TAG} on ${GH_REGISTRY}"
+            fi
+          done
+        else
+          echo "No lock file ${LOCK_SRC}, skipping"
+        fi
       done
 
 ## Manifests for eic_ci only; the benchmarks depend on this job and not on eic-manifest.

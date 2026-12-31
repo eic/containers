@@ -440,6 +440,37 @@ jobs:
           docker buildx imagetools create \
             $TAG_ARGS \
             ${{ steps.digests.outputs.all }}
+      - name: Tag Spack lock files
+        ## scripts/build-eic.sh pushes the spack.lock of each image as
+        ## <image>-spack-lock:<internal tag>-<build type>-<arch>. Give it the
+        ## final tags of the image, with the architecture as suffix.
+        ## Not fatal: the images are already tagged at this point.
+        continue-on-error: true
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          REGISTRY: ${{ steps.digests.outputs.registry }}
+          IMAGE: ${{ steps.digests.outputs.image }}
+          BUILD_TYPE: ${{ matrix.BUILD_TYPE }}
+        run: |
+          shopt -s nullglob
+          for digest_file in /tmp/digests/*-"${BUILD_TYPE}".digest; do
+            arch=$(basename "${digest_file}" "-${BUILD_TYPE}.digest")
+            src="${REGISTRY}/${IMAGE}-spack-lock:${INTERNAL_TAG}-${BUILD_TYPE}-${arch}"
+            if ! docker buildx imagetools inspect "${src}" > /dev/null 2>&1; then
+              echo "No lock file ${src}, skipping"
+              continue
+            fi
+            while read -r line; do
+              ## Only tags in the registry that has the lock file
+              case "${line}" in
+                "${REGISTRY}/${IMAGE}:"*) ;;
+                *) continue ;;
+              esac
+              dst="${line%:*}-spack-lock:${line##*:}-${arch}"
+              [ "${dst}" = "${src}" ] && continue
+              docker buildx imagetools create --prefer-index=false --tag "${dst}" "${src}"
+            done <<< "${TAGS}"
+          done
 
   eic-manifest:
     name: Push ${{ matrix.BUILD_IMAGE }}${{ matrix.ENV }} ${{ matrix.BUILD_TYPE }} manifest
