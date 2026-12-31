@@ -7,7 +7,7 @@ SPACKPACKAGES_ORGREPO="spack/spack-packages"
 ## Note: nightly builds will use e.g. develop
 ## Note: when changing this, also make new buildcache public
 ## (default is only visible with internal authentication)
-SPACKPACKAGES_VERSION="releases/v2026.12"
+SPACKPACKAGES_VERSION="v2026.12.0"
 
 ## Space-separated list of spack-packages cherry-picks
 read -r -d '' SPACKPACKAGES_CHERRYPICKS <<- \
