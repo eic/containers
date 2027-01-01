@@ -22,14 +22,23 @@ jobs:
         with:
           ref: master
           fetch-depth: 0
+          # Do not leave a token in the git configuration for later steps; the
+          # repository is public, so fetching needs none, and the one step that
+          # pushes is given the token explicitly below.
+          persist-credentials: false
+
+      - name: Create or update pull request
+        env:
           # Pushes and pull requests made with the default GITHUB_TOKEN do not
           # trigger other workflows. The EPIC_PULL_REQUESTS_READ_WRITE secret
           # (a PAT or GitHub App token) is used instead so that the PR gets CI
           # runs; it needs Contents: write and Pull requests: write on this
-          # repository, since checkout persists it as the push credential.
-          token: ${{ secrets.EPIC_PULL_REQUESTS_READ_WRITE || github.token }}
-
-      - name: Create or update pull request
-        env:
+          # repository.
           GH_TOKEN: ${{ secrets.EPIC_PULL_REQUESTS_READ_WRITE || github.token }}
-        run: scripts/update-eic-spack-hash.sh
+        run: |
+          # Let git take the push credential from GH_TOKEN in this step's
+          # environment. Only the helper command is stored in .git/config; it
+          # holds no secret and yields nothing once GH_TOKEN is unset.
+          git config --local credential.https://github.com.helper \
+            '!f() { test "$1" = get && echo "username=x-access-token" && echo "password=${GH_TOKEN}"; }; f'
+          scripts/update-eic-spack-hash.sh
