@@ -183,6 +183,14 @@ GitLab CI (eicweb) uses the same scheme with its own registry,
 cache source and destination. It does not import the ghcr.io caches written by GitHub Actions.
 Local builds (`scripts/build-*.sh` without CI) import the public ghcr.io caches only.
 
+`{branch}` is the slug of the branch name only for protected refs (`master`, stable branches).
+Other builds write to a namespace that no branch slug of a protected ref can have: `pr-{number}`
+for pull requests (`mr-{iid}` for merge requests made on GitLab), `branch-{slug}` for any other
+unprotected ref. They read their own cache first and the cache of the default or PR target branch
+second, and never write to the latter. This is derived in `scripts/build-*.sh` from
+`GITHUB_REF_PROTECTED` on GitHub and `CI_COMMIT_REF_PROTECTED` on GitLab, so `master` and the
+stable branches have to be protected on both for their caches to keep their names.
+
 ### Build Mount Cache
 
 Uses [buildkit-cache-dance](https://github.com/reproducible-containers/buildkit-cache-dance) to persist mount caches:
