@@ -15,6 +15,13 @@ on:
         description: 'Number of parallel build jobs'
         required: true
         type: number
+    secrets:
+      GHCR_REGISTRY_USER:
+        description: 'ghcr.io user; github.actor is used when not given'
+        required: false
+      GHCR_REGISTRY_TOKEN:
+        description: 'ghcr.io token; the GITHUB_TOKEN of the run is used when not given'
+        required: false
 
 env:
   DH_REGISTRY: docker.io
@@ -73,8 +80,8 @@ jobs:
         if: ${{ env.GH_PUSH == '1' }}
         with:
           registry: ${{ env.GH_REGISTRY }}
-          username: ${{ secrets.GHCR_REGISTRY_USER }}
-          password: ${{ secrets.GHCR_REGISTRY_TOKEN }}
+          username: ${{ secrets.GHCR_REGISTRY_USER || github.actor }}
+          password: ${{ secrets.GHCR_REGISTRY_TOKEN || github.token }}
       - name: Build and push
         env:
           BUILD_IMAGE: ${{ matrix.BUILD_IMAGE }}
