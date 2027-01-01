@@ -324,6 +324,38 @@ for build_type in "${BUILD_TYPES[@]}"; do
     exit "${build_rc}"
   fi
 
+  ## Publish the spack.lock of the installed environment as a one-file image
+  ## <image>-spack-lock:<internal tag>-<build type>-<arch> (CI only, and only for final
+  ## stage builds). With it the environment can be installed from the Spack buildcache
+  ## without the image and without concretizing. The manifest jobs give it the final
+  ## tags of the image, with the architecture as suffix.
+  ## Same build command with another target and output, so all layers come from the
+  ## build above. A failure here is reported but does not fail the image build.
+  if [ "${CI_MODE}" != "local" ] && [ "${BUILD_TARGET}" = "final" ]; then
+    LOCK_REF="${IMAGE_REPO}-spack-lock:${INTERNAL_TAG}-${build_type}-${ARCH}"
+    lock_cmd=()
+    skip_next=""
+    for arg in "${build_cmd[@]}"; do
+      if [ -n "${skip_next}" ]; then
+        skip_next=""
+        continue
+      fi
+      case "${arg}" in
+        --output|--metadata-file|--target|--cache-to) skip_next=1 ;;
+        *) lock_cmd+=("${arg}") ;;
+      esac
+    done
+    ## The build context is the last argument; put the new options before it
+    unset 'lock_cmd[-1]'
+    lock_cmd+=(--target spack_lock)
+    lock_cmd+=(--output "type=image,name=${LOCK_REF},push=true")
+    lock_cmd+=(containers/eic)
+    echo "Publishing spack.lock: ${LOCK_REF}"
+    if ! "${lock_cmd[@]}" 2>&1 | tee "build-${build_type}-spack-lock.log"; then
+      echo "Warning: failed to publish ${LOCK_REF}" >&2
+    fi
+  fi
+
   ## Tag with architecture-specific tag for parallel benchmark execution
   ## (GitHub Actions only, where capybara-cross-arch.yml pulls it, and only for final
   ## stage builds that produce runnable images). Not on GitLab CI: nothing there uses

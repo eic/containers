@@ -37,6 +37,7 @@ flowchart TB
         E1 & E0 & E2 --> ECM[eic-ci-manifest]
         BM & BCM --> E3[eic<br/>eic_xl amd64, amd64_v3, arm64<br/>cuda, tf concretization]
         E3 --> EM[eic-manifest]
+        E1 & E0 & E2 & E3 --> SBI[spack-buildcache-index<br/>not for pull requests]
 
         %% Parallel smoke test execution
         E1 --> N1[npsim-gun amd64]
@@ -200,6 +201,44 @@ Pre-built binaries are stored in OCI registries:
 
 - **Read-only**: `oci://ghcr.io/eic/spack-{version}` - Public buildcache
 - **Write**: Configured via secret `mirrors.yaml` mount during builds
+
+The image builds push binaries without updating the buildcache index. The
+`spack-buildcache-index` job runs `spack buildcache update-index` once per
+workflow run, after the `eic-ci` and `eic` builds (not for pull requests), so
+that the public buildcache can be listed and used for concretizer reuse:
+
+```bash
+spack mirror add --unsigned eic oci://ghcr.io/eic/spack-{version}
+spack buildcache list --allarch
+```
+
+### Spack Lock Files
+
+For every image built to its `final` stage, `scripts/build-eic.sh` also publishes
+the `spack.lock` of the installed environment as a one-file image, from the
+`spack_lock` stage of `containers/eic/Dockerfile`. The manifest jobs give it the
+same tags as the image, with the architecture (`amd64`, `amd64_v3`, `arm64`) as
+suffix:
+
+```
+image:      ghcr.io/eic/eic_xl:{tag}
+lock file:  ghcr.io/eic/eic_xl-spack-lock:{tag}-{arch}
+```
+
+With the lock file, the environment of an image can be installed from the public
+buildcache without the image and without concretizing. This needs the same Spack
+and package repositories as the image (`spack.sh`, `spack-packages.sh`,
+`key4hep-spack.sh`, `eic-spack.sh`):
+
+```bash
+crane export ghcr.io/eic/eic_xl-spack-lock:nightly-amd64 - | tar -x spack.lock
+spack mirror add --unsigned eic oci://ghcr.io/eic/spack-{version}
+spack env create --dir eic_xl spack.lock
+spack --env ./eic_xl install --use-buildcache only
+```
+
+Publishing a lock file is not fatal for the build: a failure is reported as a
+warning, and the image is built and tagged without it.
 
 ## Workflow Triggers
 

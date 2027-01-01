@@ -285,6 +285,24 @@ EOF
 
 
 ## ========================================================================================
+## spack_lock
+## - only the spack.lock of the environment that is installed in the final image, which
+##   scripts/build-eic.sh publishes as <image>-spack-lock so that the environment can be
+##   installed from the buildcache without the image (and without concretizing)
+## - defined before final, so that final stays the default (last) target
+## ========================================================================================
+FROM scratch AS spack_lock
+ARG ENV=xl
+
+# Open Container Initiative labels
+LABEL org.opencontainers.image.title="Electron-Ion Collider Spack environment lock file (custom configuration)"
+
+COPY --from=runtime_installation_custom \
+  /opt/spack-environment/${ENV}/epic/spack.lock \
+  /spack.lock
+
+
+## ========================================================================================
 ## final image, based on runtime_installation_custom
 ## ========================================================================================
 FROM runtime_installation_custom AS final

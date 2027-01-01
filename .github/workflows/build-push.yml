@@ -440,6 +440,37 @@ jobs:
           docker buildx imagetools create \
             $TAG_ARGS \
             ${{ steps.digests.outputs.all }}
+      - name: Tag Spack lock files
+        ## scripts/build-eic.sh pushes the spack.lock of each image as
+        ## <image>-spack-lock:<internal tag>-<build type>-<arch>. Give it the
+        ## final tags of the image, with the architecture as suffix.
+        ## Not fatal: the images are already tagged at this point.
+        continue-on-error: true
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          REGISTRY: ${{ steps.digests.outputs.registry }}
+          IMAGE: ${{ steps.digests.outputs.image }}
+          BUILD_TYPE: ${{ matrix.BUILD_TYPE }}
+        run: |
+          shopt -s nullglob
+          for digest_file in /tmp/digests/*-"${BUILD_TYPE}".digest; do
+            arch=$(basename "${digest_file}" "-${BUILD_TYPE}.digest")
+            src="${REGISTRY}/${IMAGE}-spack-lock:${INTERNAL_TAG}-${BUILD_TYPE}-${arch}"
+            if ! docker buildx imagetools inspect "${src}" > /dev/null 2>&1; then
+              echo "No lock file ${src}, skipping"
+              continue
+            fi
+            while read -r line; do
+              ## Only tags in the registry that has the lock file
+              case "${line}" in
+                "${REGISTRY}/${IMAGE}:"*) ;;
+                *) continue ;;
+              esac
+              dst="${line%:*}-spack-lock:${line##*:}-${arch}"
+              [ "${dst}" = "${src}" ] && continue
+              docker buildx imagetools create --prefer-index=false --tag "${dst}" "${src}"
+            done <<< "${TAGS}"
+          done
 
   eic-manifest:
     name: Push ${{ matrix.BUILD_IMAGE }}${{ matrix.ENV }} ${{ matrix.BUILD_TYPE }} manifest
@@ -451,6 +482,51 @@ jobs:
         ENV: [xl]
         BUILD_TYPE: [default, nightly]
     steps: *eic-manifest-steps
+
+  spack-buildcache-index:
+    ## Rebuild the index of the public Spack buildcache once per workflow run,
+    ## after all image builds have pushed their binaries.
+    ## Installing a concretized environment does not need the index (binaries
+    ## are fetched by hash), but without it the buildcache cannot be listed
+    ## (spack buildcache list) or used for concretizer reuse, so nobody outside
+    ## of these image builds can find what is in it.
+    ## On OCI registries, update-index reads every tag, so this is not done in
+    ## the build jobs and not for pull requests (their binaries are still found
+    ## by hash, and enter the index with the next master or scheduled run).
+    name: Update Spack buildcache index
+    runs-on: ubuntu-latest
+    needs: [base-manifest, eic-ci, eic]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.base-manifest.result == 'success' }}
+    timeout-minutes: 120
+    concurrency:
+      group: spack-buildcache-index
+      cancel-in-progress: false
+    ## Run in the base image of this workflow run: it has the same Spack (with
+    ## cherry-picks) and package repositories as the builds that pushed the
+    ## binaries, so the index is written in the format their Spack reads.
+    container:
+      image: ghcr.io/eic/debian_stable_base:pipeline-${{ github.run_id }}
+      credentials:
+        username: ${{ secrets.GHCR_REGISTRY_USER }}
+        password: ${{ secrets.GHCR_REGISTRY_TOKEN }}
+    env:
+      GITHUB_REGISTRY_USER: ${{ secrets.GHCR_REGISTRY_USER }}
+      GITHUB_REGISTRY_TOKEN: ${{ secrets.GHCR_REGISTRY_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Configure buildcache
+        shell: bash
+        run: |
+          source spack-packages.sh
+          "${SPACK_ROOT}/bin/spack" mirror add --unsigned \
+            --oci-username-variable GITHUB_REGISTRY_USER \
+            --oci-password-variable GITHUB_REGISTRY_TOKEN \
+            ghcr-index "oci://${{ env.GH_REGISTRY }}/${{ env.GH_REGISTRY_USER }}/spack-${SPACKPACKAGES_VERSION}"
+      - name: Update buildcache index
+        shell: bash
+        run: |
+          "${SPACK_ROOT}/bin/spack" buildcache update-index ghcr-index
 
   npsim-gun:
     name: npsim (gun, ${{ matrix.particle }}, ${{ matrix.detector_config }}, ${{ matrix.arch }})
