@@ -273,8 +273,8 @@ When modifying `spack-environment/packages.yaml`:
 ### Changing Compiler Versions
 
 Supported distributions and compilers (as of last update):
-- **Debian trixie**: GCC-14, Clang-20, Flang-20
-- **Ubuntu noble**: GCC-14, Clang-20, Flang-20
+- **Debian trixie**: GCC-14, Clang-22, Flang-22
+- **Ubuntu noble**: GCC-14, Clang-22, Flang-22
 
 Update in `containers/debian/Dockerfile` with version-specific logic.
 
