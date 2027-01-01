@@ -215,6 +215,15 @@ status:pending:
   when: always
 
 ## base job settings for all docker interactions
+##
+## Registry logins: the local (eicweb) registry is always needed, since images
+## and caches are pulled from and pushed to it.  The remote registries are only
+## logged in to with the push credentials when this pipeline will push there
+## (EXPORT_TAG set and DH_PUSH / GH_PUSH not cleared by the version job), so
+## merge-request and trigger pipelines do not put those credentials in the
+## docker config.  Without a login, pulls from Docker Hub are anonymous and
+## subject to its lower rate limit; to avoid that, define the optional CI/CD
+## variables DH_PULL_USER and DH_PULL_TOKEN with a read-only Docker Hub token.
 .docker:
   image: ${DOCKER_IMAGE}
   variables:
@@ -223,26 +232,28 @@ status:pending:
   before_script:
     - # Login to local registry
       echo ${CI_REGISTRY_PASSWORD} | docker login -u ${CI_REGISTRY_USER} --password-stdin ${CI_REGISTRY}
-    - # Login to remote registries
-      if [[ -n "${EXPORT_TAG}" ]] ; then
-        if [[ -n "${DH_REGISTRY}" ]] ; then
-          echo ${DH_EICWEB_TOKEN} | docker login -u ${DH_REGISTRY_USER} --password-stdin ${DH_REGISTRY} ;
-        fi ;
-        if [[ -n "${GH_REGISTRY}" ]] ; then
-          echo ${GITHUB_REGISTRY_TOKEN} | docker login -u ${GITHUB_REGISTRY_USER} --password-stdin ${GH_REGISTRY} ;
-        fi ;
+    - # Login to remote registries (push credentials only when pushing there)
+      if [[ -n "${EXPORT_TAG}" ]] && [[ -n "${DH_PUSH}" ]] && [[ -n "${DH_REGISTRY}" ]] ; then
+        echo ${DH_EICWEB_TOKEN} | docker login -u ${DH_REGISTRY_USER} --password-stdin ${DH_REGISTRY} ;
+      elif [[ -n "${DH_PULL_USER}" ]] && [[ -n "${DH_PULL_TOKEN}" ]] && [[ -n "${DH_REGISTRY}" ]] ; then
+        echo ${DH_PULL_TOKEN} | docker login -u ${DH_PULL_USER} --password-stdin ${DH_REGISTRY} ;
+      else
+        echo "Not logging in to ${DH_REGISTRY:-Docker Hub} (no push from this pipeline)" ;
+      fi ;
+      if [[ -n "${EXPORT_TAG}" ]] && [[ -n "${GH_PUSH}" ]] && [[ -n "${GH_REGISTRY}" ]] ; then
+        echo ${GITHUB_REGISTRY_TOKEN} | docker login -u ${GITHUB_REGISTRY_USER} --password-stdin ${GH_REGISTRY} ;
+      else
+        echo "Not logging in to ${GH_REGISTRY:-ghcr.io} (no push from this pipeline)" ;
       fi
   after_script:
     - # Logout from local registry
       docker logout ${CI_REGISTRY}
-    - # Logout from remote registries
-      if [[ -n "${EXPORT_TAG}" ]] ; then
-        if [[ -n "${DH_REGISTRY}" ]] ; then
-          docker logout ${DH_REGISTRY} ;
-        fi ;
-        if [[ -n "${GH_REGISTRY}" ]] ; then
-          docker logout ${GH_REGISTRY} ;
-        fi ;
+    - # Logout from remote registries (a no-op when not logged in)
+      if [[ -n "${DH_REGISTRY}" ]] ; then
+        docker logout ${DH_REGISTRY} ;
+      fi ;
+      if [[ -n "${GH_REGISTRY}" ]] ; then
+        docker logout ${GH_REGISTRY} ;
       fi
 
 ## base job settings for all docker build jobs
