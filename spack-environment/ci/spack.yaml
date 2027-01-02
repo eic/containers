@@ -13,7 +13,6 @@ spack:
   - covfie
   - dd4hep
   - edm4hep
-  - eiccontent
   - eigen
   - fastjet
   - fjcontrib

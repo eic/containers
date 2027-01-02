@@ -40,7 +40,6 @@ spack:
   - edm4hep
   - eic-mcp
   - eic-smear
-  - eiccontent
   - eicsimubeameffects
   - eigen
   - emacs
