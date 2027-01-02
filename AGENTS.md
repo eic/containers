@@ -275,6 +275,7 @@ When modifying `spack-environment/packages.yaml`:
 Supported distributions and compilers (as of last update):
 - **Debian trixie**: GCC-14, Clang-22, Flang-22
 - **Ubuntu noble**: GCC-14, Clang-22, Flang-22
+- **Ubuntu resolute**: GCC-14, Clang-22, Flang-22
 
 Update in `containers/debian/Dockerfile` with version-specific logic.
 

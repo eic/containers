@@ -114,6 +114,7 @@ case ${ID} in
     add-apt-repository ppa:ubuntu-toolchain-r/ppa
     case ${VERSION_CODENAME} in
       noble) GCC="-14" ; CLANG="-22" ;;
+      resolute) GCC="-14" ; CLANG="-22" ;;
       *) echo "Unsupported VERSION_CODENAME=${VERSION_CODENAME}" ; exit 1 ;;
     esac ;;
   *) echo "Unsupported ID=${ID}" ; exit 1 ;;

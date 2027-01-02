@@ -7,4 +7,4 @@
 ## BASE_IMAGE for cuda_devel and cuda_runtime, in GitHub Actions, GitLab CI and
 ## local builds alike. Values already set in the environment take precedence.
 CUDA_VERSION="${CUDA_VERSION:-13.3.1}"
-CUDA_OS="${CUDA_OS:-ubuntu24.04}"
+CUDA_OS="${CUDA_OS:-ubuntu26.04}"
