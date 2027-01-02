@@ -16,7 +16,10 @@
 ##
 ## To raise a cap after an intentional size increase:
 ##   1. read the published size off the failing job's check_image_size output
-##   2. add ~15% headroom and round up
+##      (use the largest one if several architectures fail)
+##   2. raise the cap in steps of 0.05 GiB (~50 MB), to the first step that
+##      fits that size; do not add further headroom, so that unintended package
+##      additions are still caught
 ##   3. update the single entry below
 
 export SIZE_LIMIT_DEBIAN_STABLE_BASE_GIB="0.9"
